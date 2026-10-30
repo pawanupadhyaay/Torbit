@@ -73,6 +73,23 @@ export default function RootLayout({
           fetchPriority="high"
         />
         <link rel="preconnect" href="https://pub-eb6c1f57d56548118a8cce2abc2983f2.r2.dev" />
+        {/* Google Tag Manager */}
+        <Script
+          id="gtm-init"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+            `,
+          }}
+        />
+        <Script
+          id="gtm-script"
+          strategy="afterInteractive"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-N5KQR3DM"
+        />
         {/* Google AdSense - lazyOnload loads after page is fully interactive to maximize mobile performance */}
         <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5357796196782631"
