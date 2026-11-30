@@ -3,7 +3,7 @@ import Script from 'next/script';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbitrealty.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbbitrealty.com'),
   title: 'Torbit Jobs | Premier Career & Job Portal',
   description: 'Enterprise Job Portal for Top Talent & Verified Hiring Employers.',
   alternates: {

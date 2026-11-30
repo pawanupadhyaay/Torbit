@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbitrealty.com').replace(/\/$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbbitrealty.com').replace(/\/$/, '');
   const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://torbit-job-kdpdj.ondigitalocean.app').replace(/\/$/, '');
 
   // 1. Core Static Pages
