@@ -9,6 +9,7 @@ const { authenticateToken } = require("../middleware/authMiddleware");
 const { sendOtpEmail, sendPasswordResetOtpEmail, sendCompanyRegistrationAckEmail, sendAdminCompanyApprovalAlertEmail } = require("../services/emailService");
 const recruiterSettingsService = require("../services/recruiterSettingsService");
 const pushNotificationService = require("../services/pushNotificationService");
+const { trackRegistration } = require("../services/metaConversionsService");
 
 const JWT_SECRET = process.env.JWT_SECRET || "torbit-realty-super-secret-key-2026";
 
@@ -370,6 +371,8 @@ router.post("/register-seeker", async (req, res) => {
       include: { seekerProfile: true }
     });
 
+    void trackRegistration(user, req);
+
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role, name: fullName }, JWT_SECRET, { expiresIn: "7d" });
 
     res.json({
@@ -483,6 +486,8 @@ router.post("/register-recruiter", async (req, res) => {
       },
       include: { companyProfile: true }
     });
+
+    void trackRegistration(user, req);
 
     // Send instant branded acknowledgment email to recruiter's work email
     sendCompanyRegistrationAckEmail(cleanEmail, companyName.trim(), cleanGst, referenceId).catch((mailErr) => {
@@ -740,6 +745,8 @@ router.post("/google", async (req, res) => {
         include: { seekerProfile: true }
       });
 
+      void trackRegistration(newUser, req);
+
       const token = jwt.sign({
         id: newUser.id,
         email: newUser.email,
@@ -819,6 +826,8 @@ router.post("/google", async (req, res) => {
         },
         include: { companyProfile: true }
       });
+
+      void trackRegistration(newUser, req);
 
       sendCompanyRegistrationAckEmail(cleanEmail, companyName.trim(), cleanGst, referenceId).catch(() => {});
 
