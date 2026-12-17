@@ -61,7 +61,9 @@ export default function RightSidebar({ onOpenAuth }: { onOpenAuth: (role?: any, 
 
   React.useEffect(() => {
     let isMounted = true;
-    fetch('/api/admin/settings')
+    fetch('/api/settings/public')
+      // Fallback while an older backend (without the public endpoint) is still live
+      .then((res) => (res.ok ? res : fetch('/api/admin/settings')))
       .then((res) => {
         if (!res.ok) throw new Error('Failed to load settings');
         return res.json();

@@ -27,4 +27,18 @@ function requireRole(roles) {
   };
 }
 
-module.exports = { authenticateToken, requireRole };
+// Decodes the token if one is present; never rejects the request.
+function optionalAuth(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
+  if (token) {
+    try {
+      req.user = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+      req.user = null;
+    }
+  }
+  next();
+}
+
+module.exports = { authenticateToken, requireRole, optionalAuth };

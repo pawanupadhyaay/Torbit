@@ -1270,7 +1270,7 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch(`/api/admin/companies/${selectedCompanyForEdit.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: JSON.stringify(editCompanyForm)
       });
       if (res.ok) {
@@ -1292,7 +1292,7 @@ export default function AdminDashboardPage() {
 
       await fetch(`/api/admin/seekers/${id}/${action}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` }
       });
 
       setSeekersList(prev =>
@@ -1315,7 +1315,7 @@ export default function AdminDashboardPage() {
       const nextFeatured = !currentFeatured;
       await fetch(`/api/admin/jobs/${jobId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: JSON.stringify({ isFeatured: nextFeatured })
       });
       setJobsList(prev => prev.map(j => j.id === jobId ? { ...j, isFeatured: nextFeatured } : j));
@@ -1343,7 +1343,7 @@ export default function AdminDashboardPage() {
     try {
       await fetch(`/api/admin/jobs/${id}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` }
       });
       setJobsList(prev => prev.filter(j => j.id !== id));
       setStats((prev: any) => ({
@@ -1611,7 +1611,7 @@ export default function AdminDashboardPage() {
       localStorage.setItem('torbitAdminSettings', JSON.stringify(payload));
       await fetch('/api/admin/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: JSON.stringify(payload)
       });
       showToast('Settings saved successfully!');
@@ -1669,7 +1669,7 @@ export default function AdminDashboardPage() {
       }));
       fetch('/api/admin/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: JSON.stringify({ specialJobCompanies: updated })
       });
     } catch (e) {}
@@ -1700,7 +1700,7 @@ export default function AdminDashboardPage() {
       }));
       fetch('/api/admin/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: JSON.stringify({ specialJobCompanies: updated })
       });
     } catch (e) {}
@@ -5669,7 +5669,7 @@ export default function AdminDashboardPage() {
                         try {
                           await fetch('/api/admin/settings', {
                             method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
                             body: JSON.stringify({ showClosedJobsOnPortal: newVal })
                           });
                           const savedSettings = localStorage.getItem('torbitAdminSettings');

@@ -149,7 +149,13 @@ router.get("/", authenticateToken, async (req, res) => {
   }
 });
 
+const APPLICATION_STATUSES = new Set([
+  "APPLIED", "UNDER_REVIEW", "IN_REVIEW", "SHORTLISTED", "INTERVIEW_SCHEDULED",
+  "SELECTED", "HIRED", "ACCEPTED", "REJECTED", "DECLINED"
+]);
+
 // PATCH status (Supports both body.applicationId and param /:id)
+// Only the recruiter who owns the job's company, or an admin, may change an application.
 const handleStatusUpdate = async (req, res) => {
   try {
     const applicationId = req.params.id || req.body.applicationId;
@@ -158,18 +164,39 @@ const handleStatusUpdate = async (req, res) => {
     if (!applicationId || !status) {
       return res.status(400).json({ error: "Missing applicationId or status" });
     }
+    if (req.user.role !== "RECRUITER" && req.user.role !== "ADMIN") {
+      return res.status(403).json({ error: "Only the hiring company can update application status." });
+    }
+
+    const existing = await prisma.application.findUnique({
+      where: { id: applicationId },
+      include: { job: { include: { company: { select: { userId: true } } } } }
+    });
+    if (!existing) return res.status(404).json({ error: "Application not found" });
+    if (req.user.role === "RECRUITER" && existing.job?.company?.userId !== req.user.id) {
+      return res.status(403).json({ error: "You can only update applications for your own jobs." });
+    }
+    // An unchanged status is always accepted, so legacy values never block a save.
+    if (status !== existing.status && !APPLICATION_STATUSES.has(status)) {
+      return res.status(400).json({ error: "Invalid application status." });
+    }
 
     const updated = await prisma.application.update({
       where: { id: applicationId },
       data: { status },
       include: {
-        seeker: { include: { user: true } },
+        seeker: true,
         job: { include: { company: true } }
       }
     });
 
+    // Seeker's login email (looked up separately so the user record never goes into the response)
+    const seekerUser = updated.seeker?.userId
+      ? await prisma.user.findUnique({ where: { id: updated.seeker.userId }, select: { email: true } })
+      : null;
+
     // Send instant status update notification email to Job Seeker
-    const seekerEmail = updated.seeker?.user?.email;
+    const seekerEmail = seekerUser?.email;
     if (seekerEmail) {
       sendApplicantStatusUpdateEmail({
         seekerEmail,

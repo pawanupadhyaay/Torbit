@@ -12,6 +12,7 @@ const express = require("express");
 const cors = require("cors");
 const { PrismaClient } = require("@prisma/client");
 const upload = require("./middleware/uploadMiddleware");
+const settingsService = require("./services/settingsService");
 const { uploadToR2, isR2Configured } = require("./services/r2Service");
 
 const authRoutes = require("./routes/authRoutes");
@@ -122,6 +123,20 @@ app.use("/api/applications", applicationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/alerts", alertRoutes);
 app.use("/api/notifications", notificationRoutes);
+
+// Public, read-only subset of platform settings (used by the public site).
+app.get("/api/settings/public", (req, res) => {
+  const s = settingsService.getSettings();
+  res.json({
+    settings: {
+      specialJobCompanies: s.specialJobCompanies || [],
+      showClosedJobsOnPortal: Boolean(s.showClosedJobsOnPortal),
+      brandingLogo: s.brandingLogo || "",
+      featuredContent: s.featuredContent || "",
+      legalContent: s.legalContent || ""
+    }
+  });
+});
 
 // Public Categories API (Master Data for Seeker & Recruiter panels)
 app.get("/api/categories", async (req, res) => {

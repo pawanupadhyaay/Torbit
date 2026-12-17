@@ -9,6 +9,15 @@ const jobAlertSubscriberService = require("../services/jobAlertSubscriberService
 const { sendNewsletterJobAlertConfirmationEmail } = require("../services/emailService");
 const pushNotificationService = require("../services/pushNotificationService");
 
+const JOB_STATUSES = new Set(["ACTIVE", "CLOSED", "PAUSED", "DRAFT", "EXPIRED"]);
+
+// Only the recruiter who owns the job's company, or an admin, may change a job.
+function canManageJob(user, job) {
+  if (!user) return false;
+  if (user.role === "ADMIN") return true;
+  return user.role === "RECRUITER" && job?.company?.userId === user.id;
+}
+
 // POST subscribe to job alerts (Alias for public dashboard subscribers)
 router.post("/subscribe-alerts", async (req, res) => {
   try {
@@ -318,7 +327,11 @@ router.put("/:id", authenticateToken, async (req, res) => {
     if (customQuestions !== undefined) {
       data.customQuestions = customQuestions ? (typeof customQuestions === "string" ? JSON.parse(customQuestions) : customQuestions) : null;
     }
-    if (status !== undefined) data.status = status;
+    if (status !== undefined) {
+      // An unchanged status is always accepted, so older jobs with legacy values stay editable.
+      if (status !== job.status && !JOB_STATUSES.has(status)) return res.status(400).json({ error: "Invalid job status." });
+      data.status = status;
+    }
 
     const updated = await prisma.job.update({
       where: { id: req.params.id },
@@ -342,13 +355,18 @@ router.patch("/:id/status", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    if (req.user.role === "RECRUITER" && job.company.userId !== req.user.id) {
+    if (!canManageJob(req.user, job)) {
       return res.status(403).json({ error: "You can only update your own jobs." });
+    }
+
+    const nextStatus = status || "ACTIVE";
+    if (nextStatus !== job.status && !JOB_STATUSES.has(nextStatus)) {
+      return res.status(400).json({ error: "Invalid job status." });
     }
 
     const updated = await prisma.job.update({
       where: { id: req.params.id },
-      data: { status: status || "ACTIVE" }
+      data: { status: nextStatus }
     });
 
     res.json({ success: true, job: updated });
@@ -366,7 +384,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    if (req.user.role === "RECRUITER" && job.company.userId !== req.user.id) {
+    if (!canManageJob(req.user, job)) {
       return res.status(403).json({ error: "You can only delete your own jobs." });
     }
 

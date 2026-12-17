@@ -87,7 +87,7 @@ export async function subscribeToPushNotifications(role: string = 'ADMIN', userI
     // 5. Send subscription to backend API
     const subRes = await fetch(`${apiBase}/notifications/subscribe`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
       body: JSON.stringify({
         subscription: subscription.toJSON(),
         role,
@@ -159,7 +159,7 @@ export async function sendTestAdminPush(): Promise<{ success: boolean; message: 
     const apiBase = getApiBaseUrl();
     const res = await fetch(`${apiBase}/notifications/test-admin`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
       body: JSON.stringify({
         title: testTitle,
         body: testOptions.body

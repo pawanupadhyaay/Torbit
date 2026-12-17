@@ -259,6 +259,7 @@ export default function JobApplicationView({
 
       const res = await fetch(`${apiBase}/upload`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
         body: formData
       });
       const data = await res.json().catch(() => ({}));
