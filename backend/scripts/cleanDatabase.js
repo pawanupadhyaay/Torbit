@@ -99,7 +99,11 @@ async function cleanDatabase() {
     console.log("✓ Clean master categories seeded successfully.");
 
     // 3. Create Essential Admin Users for platform management
-    const adminHashedPassword = await bcrypt.hash("Admin@123", 10);
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (!adminPassword) {
+      throw new Error("Set SEED_ADMIN_PASSWORD before provisioning admin accounts.");
+    }
+    const adminHashedPassword = await bcrypt.hash(adminPassword, 10);
     await prisma.user.createMany({
       data: [
         {
@@ -115,8 +119,8 @@ async function cleanDatabase() {
       ]
     });
     console.log("✓ Essential Admin accounts provisioned:");
-    console.log("  - admin@torbitrealty.com (Password: Admin@123)");
-    console.log("  - admin@torbit.in (Password: Admin@123)");
+    console.log("  - admin@torbitrealty.com");
+    console.log("  - admin@torbit.in");
 
     console.log("==========================================");
     console.log("✨ DATABASE CLEANUP COMPLETE & READY FOR PRODUCTION!");

@@ -204,13 +204,6 @@ export default function AdminLoginPage() {
             </div>
           </form>
 
-          {/* Quick Demo Help Note */}
-          <div className="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-500">
-            <span>Demo Admin Credentials: </span>
-            <code className="text-gray-800 font-bold bg-gray-100 px-2 py-0.5 rounded">admin@torbit.in</code>
-            <span className="mx-1">/</span>
-            <code className="text-gray-800 font-bold bg-gray-100 px-2 py-0.5 rounded">Admin@123</code>
-          </div>
 
         </div>
       </main>

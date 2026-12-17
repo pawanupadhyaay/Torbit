@@ -75,8 +75,13 @@ async function main() {
     });
   }
 
-  const hashedPassword = await bcrypt.hash("Password@123", 10);
-  const adminHashedPassword = await bcrypt.hash("Admin@123", 10);
+  const seedUserPassword = process.env.SEED_USER_PASSWORD;
+  const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!seedUserPassword || !seedAdminPassword) {
+    throw new Error("Set SEED_USER_PASSWORD and SEED_ADMIN_PASSWORD before seeding.");
+  }
+  const hashedPassword = await bcrypt.hash(seedUserPassword, 10);
+  const adminHashedPassword = await bcrypt.hash(seedAdminPassword, 10);
 
   console.log("Creating Admin User...");
   await prisma.user.create({
