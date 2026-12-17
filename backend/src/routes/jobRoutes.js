@@ -247,6 +247,7 @@ router.get("/my/listings", authenticateToken, async (req, res) => {
     const jobs = await prisma.job.findMany({
       where: { companyId: company.id },
       include: {
+        company: { select: { companyName: true, status: true } },
         _count: { select: { applications: true } },
         applications: {
           select: { id: true, status: true }

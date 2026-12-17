@@ -40,6 +40,7 @@ import SmartphoneOutlinedIcon from '@mui/icons-material/SmartphoneOutlined';
 import { isPushNotificationSupported, getPushSubscriptionState, subscribeToPushNotifications, sendTestAdminPush, isIOS, isStandalone } from '../../lib/pushNotifications';
 import AdminPostSpecialJobModal from '../../AdminPostSpecialJobModal';
 import AdminActivityLog from '../../AdminActivityLog';
+import ShareJobButton from '../../../common/ShareJobButton';
 import { Building2, Star } from 'lucide-react';
 import Footer from '../../common/Footer';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
@@ -984,6 +985,8 @@ export default function AdminDashboardPage() {
           rawCreatedAt: j.createdAt || null,
           status: j.status || (j.rawStatus === 'ACTIVE' ? 'Active' : j.rawStatus === 'CLOSED' ? 'Closed' : j.rawStatus === 'DRAFT' ? 'Draft' : 'Active'),
           isFeatured: !!j.isFeatured,
+          rawStatus: j.rawStatus || '',
+          companyStatus: j.companyStatus || '',
           isFlagged: !!j.isFlagged,
           flagReason: j.flagReason || ''
         }));
@@ -2357,6 +2360,8 @@ export default function AdminDashboardPage() {
                   <span aria-hidden="true">⚑</span>
                   <span>{selectedJobForView.isFlagged ? 'Clear Flag' : 'Flag'}</span>
                 </button>
+
+                <ShareJobButton size="md" job={{ id: selectedJobForView.id, title: selectedJobForView.title, location: selectedJobForView.location, companyName: selectedJobForView.company, status: selectedJobForView.rawStatus || selectedJobForView.status, companyStatus: selectedJobForView.companyStatus }} />
 
                 <div className="flex items-center gap-2">
                   <button
@@ -4440,7 +4445,7 @@ export default function AdminDashboardPage() {
           {activeTab === 'JOBS' && (() => {
             const jobsInCurrentStatus = jobsList.filter((j) => {
               if (jobStatusFilter === 'ACTIVE') {
-                return j.status === 'Active' || j.status === 'Blocked co.';
+                return j.status === 'Active' || j.status === 'Paused' || j.status === 'Blocked co.';
               } else if (jobStatusFilter === 'DRAFT') {
                 return j.status === 'Draft';
               } else if (jobStatusFilter === 'CLOSED') {
@@ -4541,7 +4546,7 @@ export default function AdminDashboardPage() {
               return 0;
             });
 
-            const activeCount = jobsList.filter(j => j.status === 'Active' || j.status === 'Blocked co.').length;
+            const activeCount = jobsList.filter(j => j.status === 'Active' || j.status === 'Paused' || j.status === 'Blocked co.').length;
             const draftCount = jobsList.filter(j => j.status === 'Draft').length;
             const closedCount = jobsList.filter(j => j.status === 'Closed').length;
             const expiredCount = jobsList.filter(j => j.status === 'Expired').length;
@@ -4762,14 +4767,14 @@ export default function AdminDashboardPage() {
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 text-[#64748B] font-bold uppercase text-[10px] tracking-wider bg-slate-50/50">
-                          <th className="px-5 py-3.5">JOB TITLE</th>
-                          <th className="px-5 py-3.5">COMPANY</th>
-                          <th className="px-5 py-3.5">CATEGORY</th>
-                          <th className="px-5 py-3.5">APPLICANTS</th>
-                          <th className="px-5 py-3.5">FEATURED</th>
-                          <th className="px-5 py-3.5">POSTED ON</th>
-                          <th className="px-5 py-3.5">STATUS</th>
-                          <th className="px-5 py-3.5 text-right">ACTION</th>
+                          <th className="px-3 py-3">JOB TITLE</th>
+                          <th className="px-3 py-3">COMPANY</th>
+                          <th className="px-3 py-3">CATEGORY</th>
+                          <th className="px-3 py-3">APPLICANTS</th>
+                          <th className="px-3 py-3">FEATURED</th>
+                          <th className="px-3 py-3">POSTED ON</th>
+                          <th className="px-3 py-3">STATUS</th>
+                          <th className="px-3 py-3 text-right">ACTION</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
@@ -4796,19 +4801,19 @@ export default function AdminDashboardPage() {
                         ) : (
                           filteredJobs.map((job) => (
                             <tr key={job.id} className="hover:bg-slate-50/70 transition">
-                              <td className="px-5 py-3.5 font-bold text-slate-900 text-xs sm:text-[13px]">
-                                {job.title}
+                              <td className="px-3 py-3 font-bold text-slate-900 text-xs sm:text-[13px] min-w-[180px] max-w-[300px]">
+                                <span className="line-clamp-2 leading-snug" title={job.title}>{job.title}</span>
                               </td>
-                              <td className="px-5 py-3.5 text-slate-700 text-xs">
+                              <td className="px-3 py-3 text-slate-700 text-xs">
                                 {job.company}
                               </td>
-                              <td className="px-5 py-3.5 text-slate-700 text-xs">
+                              <td className="px-3 py-3 text-slate-700 text-xs">
                                 {job.category || 'Sales'}
                               </td>
-                              <td className="px-5 py-3.5 text-slate-900 font-bold text-xs">
+                              <td className="px-3 py-3 text-slate-900 font-bold text-xs">
                                 {job.applicants}
                               </td>
-                              <td className="px-5 py-3.5">
+                              <td className="px-3 py-3">
                                 <button
                                   onClick={() => handleToggleFeaturedJob(job.id, job.isFeatured)}
                                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition ${
@@ -4822,11 +4827,11 @@ export default function AdminDashboardPage() {
                                   <span>{job.isFeatured ? 'Featured' : 'Standard'}</span>
                                 </button>
                               </td>
-                              <td className="px-5 py-3.5 text-slate-700 text-xs">
+                              <td className="px-3 py-3 text-slate-700 text-xs whitespace-nowrap">
                                 {job.postedOn}
                               </td>
-                              <td className="px-5 py-3.5">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              <td className="px-3 py-3">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
                                   job.status === 'Active'
                                     ? 'bg-[#DCFCE7] text-[#15803D]'
                                     : job.status === 'Blocked co.'
@@ -4838,13 +4843,14 @@ export default function AdminDashboardPage() {
                                   {job.status}
                                 </span>
                               </td>
-                              <td className="px-5 py-3.5 text-right">
+                              <td className="px-3 py-3 text-right">
                                 <div className="inline-flex items-center gap-1.5">
+                                  <ShareJobButton iconOnly job={{ id: job.id, title: job.title, location: job.location, companyName: job.company, status: job.rawStatus || job.status, companyStatus: job.companyStatus }} />
                                   <button
                                     onClick={() => setSelectedJobForView(job)}
-                                    className="px-3 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-50 hover:border-slate-400 transition cursor-pointer shadow-2xs"
+                                    className="px-3 py-1 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-50 hover:border-slate-400 transition cursor-pointer shadow-2xs whitespace-nowrap"
                                   >
-                                    View Detail
+                                    View
                                   </button>
                                   {job.status !== 'Closed' && (
                                     <button
@@ -4904,6 +4910,7 @@ export default function AdminDashboardPage() {
                           </div>
 
                           <div className="flex items-center gap-2 pt-1">
+                            <ShareJobButton size="md" job={{ id: job.id, title: job.title, location: job.location, companyName: job.company, status: job.rawStatus || job.status, companyStatus: job.companyStatus }} />
                             <button
                               onClick={() => setSelectedJobForView(job)}
                               className="flex-1 px-3 py-2.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition text-center shadow-2xs cursor-pointer"
@@ -4932,7 +4939,7 @@ export default function AdminDashboardPage() {
                       Flagged for Moderation &amp; Review
                     </h4>
                     <p className="text-[10px] sm:text-[11px] text-[#DC2626]/80 mt-0.5 font-medium">
-                      Listings auto-flagged for possible duplicate, misleading, or guideline-violating postings
+                      Listings an admin flagged for review (duplicate, misleading or guideline-violating). Use Flag in a job's details to add one.
                     </p>
                   </div>
 
