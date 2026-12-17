@@ -9,13 +9,15 @@ const jobAlertSubscriberService = require("../services/jobAlertSubscriberService
 const { sendNewsletterJobAlertConfirmationEmail } = require("../services/emailService");
 const pushNotificationService = require("../services/pushNotificationService");
 const { withLiveJobCounts, byJobCountDesc } = require("../services/categoryCounts");
+const { adminCanModerateJobs } = require("../services/adminAccess");
 
 const JOB_STATUSES = new Set(["ACTIVE", "CLOSED", "PAUSED", "DRAFT", "EXPIRED"]);
 
-// Only the recruiter who owns the job's company, or an admin, may change a job.
-function canManageJob(user, job) {
+// Only the recruiter who owns the job's company, or an admin whose role covers jobs
+// (Super Admin / Job Moderation), may change a job.
+async function canManageJob(user, job) {
   if (!user) return false;
-  if (user.role === "ADMIN") return true;
+  if (user.role === "ADMIN") return adminCanModerateJobs(prisma, user);
   return user.role === "RECRUITER" && job?.company?.userId === user.id;
 }
 
@@ -291,8 +293,8 @@ router.put("/:id", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    // Ensure only the company owner or admin can edit
-    if (req.user.role === "RECRUITER" && job.company.userId !== req.user.id) {
+    // Ensure only the company owner or an admin whose role covers jobs can edit
+    if (!(await canManageJob(req.user, job))) {
       return res.status(403).json({ error: "You can only edit your own jobs." });
     }
 
@@ -361,7 +363,7 @@ router.patch("/:id/status", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    if (!canManageJob(req.user, job)) {
+    if (!(await canManageJob(req.user, job))) {
       return res.status(403).json({ error: "You can only update your own jobs." });
     }
 
@@ -390,7 +392,7 @@ router.delete("/:id", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
 
-    if (!canManageJob(req.user, job)) {
+    if (!(await canManageJob(req.user, job))) {
       return res.status(403).json({ error: "You can only delete your own jobs." });
     }
 

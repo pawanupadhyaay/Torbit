@@ -4,6 +4,7 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { authenticateToken } = require("../middleware/authMiddleware");
 const { cleanUrl } = require("../utils/sanitize");
+const { adminCanModerateJobs } = require("../services/adminAccess");
 const { sendCompanyNewApplicantEmail, sendApplicantStatusUpdateEmail } = require("../services/emailService");
 
 // POST Apply to Job
@@ -187,6 +188,9 @@ const handleStatusUpdate = async (req, res) => {
     }
     if (req.user.role !== "RECRUITER" && req.user.role !== "ADMIN") {
       return res.status(403).json({ error: "Only the hiring company can update application status." });
+    }
+    if (req.user.role === "ADMIN" && !(await adminCanModerateJobs(prisma, req.user))) {
+      return res.status(403).json({ error: "Your admin role does not allow changing application status." });
     }
 
     const existing = await prisma.application.findUnique({

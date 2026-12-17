@@ -81,10 +81,8 @@ const defaultSettings = {
     statusChangeSms: true,
     newJobAlertDigest: false
   },
-  subAdmins: [
-    { id: "admin-1", name: "Rahul Kapoor", role: "Super Admin", access: "Full access" },
-    { id: "admin-2", name: "Sana Iyer", role: "Approvals-only Admin", access: "Company Approvals only" }
-  ],
+  // Administrators are real accounts now (Settings → Admin Roles, /api/admin/sub-admins).
+  subAdmins: [],
   specialJobCompanies: defaultSpecialJobCompanies,
   specialJobIds: []
 };
