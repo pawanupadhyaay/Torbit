@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { ShieldAlert, CheckCircle2, XCircle, Search, Mail, Phone, MapPin, Check, FileText, ExternalLink, Loader2 } from 'lucide-react';
+import { safeUrl } from '@/lib/constants';
 
 interface CompanyApprovalsQueueProps {
   pendingCompanies: any[];
@@ -124,7 +125,7 @@ export default function CompanyApprovalsQueue({
                       <span className="text-gray-500 font-medium text-[11px]">GST Certificate:</span>
                       {c.docUrl ? (
                         <a
-                          href={c.docUrl}
+                          href={safeUrl(c.docUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition"

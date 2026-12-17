@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { Search, Users, Download, ExternalLink, Briefcase } from 'lucide-react';
-import { formatCtcMetric } from '@/lib/constants';
+import { formatCtcMetric, safeUrl } from '@/lib/constants';
 
 interface CandidateDirectoryProps {
   seekers: any[];
@@ -83,7 +83,7 @@ export default function CandidateDirectory({ seekers }: CandidateDirectoryProps)
                 <td className="p-3 text-right">
                   {s.resumeUrl ? (
                     <a
-                      href={s.resumeUrl}
+                      href={safeUrl(s.resumeUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-lime-400 px-3 py-1 rounded-lg text-xs font-bold transition shadow-xs"

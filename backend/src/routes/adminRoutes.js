@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
 const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail } = require("../services/emailService");
 const settingsService = require("../services/settingsService");
+const { cleanUrl } = require("../utils/sanitize");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
 
 // Helper to check if a job is a Special Job created from Admin Console
@@ -337,7 +338,7 @@ const handleStatusOrEditCompany = async (req, res) => {
     if (gstNumber) data.gstNumber = gstNumber;
     if (phone) data.phone = phone;
     if (workEmail) data.workEmail = workEmail;
-    if (logoUrl !== undefined) data.logoUrl = logoUrl ? logoUrl.trim() : null;
+    if (logoUrl !== undefined) data.logoUrl = logoUrl ? cleanUrl(logoUrl.trim()) : null;
 
     const company = await prisma.companyProfile.update({
       where: { id },
@@ -760,7 +761,7 @@ router.post("/jobs", async (req, res) => {
     }
 
     const trimmedCompanyName = companyName.trim();
-    const cleanLogoUrl = typeof logoUrl === 'string' && logoUrl.trim() ? logoUrl.trim() : undefined;
+    const cleanLogoUrl = typeof logoUrl === 'string' && logoUrl.trim() ? (cleanUrl(logoUrl.trim()) || undefined) : undefined;
 
     // 1. Find or create companyProfile
     let company = await prisma.companyProfile.findFirst({

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { cleanUrl } = require('../utils/sanitize');
 
 const dataDir = path.join(__dirname, '../../data');
 const settingsFilePath = path.join(dataDir, 'platformSettings.json');
@@ -60,8 +61,8 @@ function normalizeCompanies(list) {
       return {
         name,
         logo: item.logo || (name ? name.slice(0, 8).toUpperCase() : ''),
-        logoUrl: item.logoUrl || '',
-        websiteUrl: item.websiteUrl || ''
+        logoUrl: cleanUrl(item.logoUrl) || '',
+        websiteUrl: cleanUrl(item.websiteUrl) || ''
       };
     }
     return null;

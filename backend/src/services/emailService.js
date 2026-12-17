@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { escapeHtml } = require("../utils/sanitize");
 
 // Create reusable transporter object using Gmail SMTP with pooling & optimized settings
 const transporter = nodemailer.createTransport({
@@ -68,7 +69,7 @@ async function sendOtpEmail(toEmail, otp, candidateName = "Job Seeker") {
                       Verify Your Email Address
                     </h1>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${candidateName || 'Job Seeker'}</strong>,
+                      Hello <strong>${escapeHtml(candidateName || 'Job Seeker')}</strong>,
                     </p>
                     <p style="margin: 0 0 24px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       Thank you for registering on Torbit Realty. Please use the following One-Time Password (OTP) to verify your email address and complete your registration:
@@ -171,7 +172,7 @@ async function sendPasswordResetOtpEmail(toEmail, otp, userName = "User", roleNa
                       Password Reset Request
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${userName || 'User'}</strong> (${roleName}),
+                      Hello <strong>${escapeHtml(userName || 'User')}</strong> (${roleName}),
                     </p>
                     <p style="margin: 0 0 24px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       We received a request to reset the password for your Torbit Realty account. Please use the following One-Time Password (OTP) to securely create a new password:
@@ -280,7 +281,7 @@ async function sendCompanyApprovalEmail(toEmail, companyName, temporaryPassword,
                       Welcome to Torbit Realty Hiring Portal!
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Dear <strong>${companyName || "Employer"}</strong> Team,
+                      Dear <strong>${escapeHtml(companyName || "Employer")}</strong> Team,
                     </p>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       We are pleased to inform you that your company credentials and GSTIN have been reviewed and <strong>APPROVED</strong> by the Torbit Realty Administration Team. Your corporate account is now active.
@@ -295,7 +296,7 @@ async function sendCompanyApprovalEmail(toEmail, companyName, temporaryPassword,
                       <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; width: 140px; font-weight: 600;">Work Email:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${toEmail}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${escapeHtml(toEmail)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Temporary Password:</td>
@@ -403,7 +404,7 @@ async function sendCompanyRejectionEmail(toEmail, companyName, reason = "Informa
                       Company Registration Status Update
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Dear <strong>${companyName || "Applicant"}</strong> Team,
+                      Dear <strong>${escapeHtml(companyName || "Applicant")}</strong> Team,
                     </p>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       Thank you for your interest in hiring on Torbit Realty. Following our admin verification process, we regret to inform you that your company registration could not be approved at this time.
@@ -415,7 +416,7 @@ async function sendCompanyRejectionEmail(toEmail, companyName, reason = "Informa
                         Reason Provided by Admin:
                       </p>
                       <p style="margin: 0; font-size: 13px; color: #7f1d1d; font-weight: 500;">
-                        ${reason}
+                        ${escapeHtml(reason)}
                       </p>
                     </div>
 
@@ -504,7 +505,7 @@ async function sendCompanyRegistrationAckEmail(toEmail, companyName, gstNumber, 
                       Thank You for Registering with Torbit Realty!
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Dear <strong>${companyName || "Employer"}</strong> Team,
+                      Dear <strong>${escapeHtml(companyName || "Employer")}</strong> Team,
                     </p>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       We have successfully received your company registration request along with your GST certificate and verification documents.
@@ -525,15 +526,15 @@ async function sendCompanyRegistrationAckEmail(toEmail, companyName, gstNumber, 
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Company Name:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${companyName}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${escapeHtml(companyName)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Registered Email:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${toEmail}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${escapeHtml(toEmail)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">GSTIN Number:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700; font-family: monospace;">${gstNumber}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 700; font-family: monospace;">${escapeHtml(gstNumber)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Current Status:</td>
@@ -639,7 +640,7 @@ async function sendJobAlertConfirmationEmail(toEmail, seekerName, alertData, mat
                       Your Job Alert is Now Live!
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${seekerName || "Candidate"}</strong>,
+                      Hello <strong>${escapeHtml(seekerName || "Candidate")}</strong>,
                     </p>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       We have configured your personalized career alert. As soon as leading real estate developers &amp; consultancies post relevant openings, you'll receive notification instantly.
@@ -654,19 +655,19 @@ async function sendJobAlertConfirmationEmail(toEmail, seekerName, alertData, mat
                       <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; width: 130px; font-weight: 600;">Role / Keyword:</td>
-                          <td style="padding: 6px 0; color: #080809; font-weight: 800;">${alertData.title}</td>
+                          <td style="padding: 6px 0; color: #080809; font-weight: 800;">${escapeHtml(alertData.title)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Location:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${alertData.location}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${escapeHtml(alertData.location)}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Department:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${alertData.category || "All Departments"}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${escapeHtml(alertData.category || "All Departments")}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Frequency:</td>
-                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${alertData.frequency || "Daily Instant Alert"}</td>
+                          <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${escapeHtml(alertData.frequency || "Daily Instant Alert")}</td>
                         </tr>
                         <tr>
                           <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Matching Openings:</td>
@@ -724,10 +725,10 @@ async function sendMatchedJobsAlertEmail(toEmail, seekerName, alertTitle, matchi
   const jobsListHtml = matchingJobs.map((j) => `
     <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px;">
       <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
-        ${j.title}
+        ${escapeHtml(j.title)}
       </div>
       <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">
-        🏢 ${j.company?.companyName || "Torbit Partner"} • 📍 ${j.location} • 💼 ${j.jobType || "Full-Time"}
+        🏢 ${escapeHtml(j.company?.companyName || "Torbit Partner")} • 📍 ${escapeHtml(j.location)} • 💼 ${escapeHtml(j.jobType || "Full-Time")}
       </div>
       <div style="font-size: 12px; color: #059669; font-weight: 700;">
         💰 ${j.hideSalary ? "Salary: Best in Industry" : (j.salaryMin ? `₹${j.salaryMin} - ₹${j.salaryMax || j.salaryMin} LPA` : "Competitive")}
@@ -775,10 +776,10 @@ async function sendMatchedJobsAlertEmail(toEmail, seekerName, alertTitle, matchi
                 <tr>
                   <td style="padding: 32px 32px 24px 32px;">
                     <h1 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 800; color: #0f172a; line-height: 1.3;">
-                      New Openings Matching "${alertTitle}"
+                      New Openings Matching "${escapeHtml(alertTitle)}"
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${seekerName || "Candidate"}</strong>, here are latest openings posted by top real estate firms:
+                      Hello <strong>${escapeHtml(seekerName || "Candidate")}</strong>, here are latest openings posted by top real estate firms:
                     </p>
 
                     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
@@ -859,11 +860,11 @@ async function sendAdminCompanyApprovalAlertEmail({ companyName, workEmail, phon
                       A new employer enterprise has submitted their company profile and GST documentation for approval on Torbit Realty:
                     </p>
                     <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:24px;font-size:13px;">
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:130px;">Company Name:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${companyName}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Work Email:</td><td style="padding:6px 0;color:#0f172a;"><a href="mailto:${workEmail}" style="color:#658A0D;">${workEmail}</a></td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Phone:</td><td style="padding:6px 0;color:#0f172a;">${phone || 'N/A'}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">GST Number:</td><td style="padding:6px 0;color:#0f172a;font-family:monospace;font-weight:700;">${gstNumber || 'N/A'}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">HQ Location:</td><td style="padding:6px 0;color:#0f172a;">${hqLocation || 'India'}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:130px;">Company Name:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${escapeHtml(companyName)}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Work Email:</td><td style="padding:6px 0;color:#0f172a;"><a href="mailto:${escapeHtml(workEmail)}" style="color:#658A0D;">${escapeHtml(workEmail)}</a></td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Phone:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(phone || 'N/A')}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">GST Number:</td><td style="padding:6px 0;color:#0f172a;font-family:monospace;font-weight:700;">${escapeHtml(gstNumber || 'N/A')}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">HQ Location:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(hqLocation || 'India')}</td></tr>
                       <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Ref ID:</td><td style="padding:6px 0;color:#64748b;font-family:monospace;">${referenceId || 'N/A'}</td></tr>
                     </table>
                     <div style="text-align:center;">
@@ -924,17 +925,17 @@ async function sendCompanyNewApplicantEmail({ companyEmail, companyName, jobTitl
                       NEW CANDIDATE APPLICATION
                     </div>
                     <h2 style="margin:0 0 16px 0;font-size:18px;color:#0f172a;font-weight:800;">
-                      New Applicant for ${jobTitle}
+                      New Applicant for ${escapeHtml(jobTitle)}
                     </h2>
                     <p style="margin:0 0 20px 0;font-size:13px;color:#475569;line-height:1.6;">
-                      Hello <strong>${companyName || 'Hiring Team'}</strong>, a verified candidate has just submitted an application for your vacancy:
+                      Hello <strong>${escapeHtml(companyName || 'Hiring Team')}</strong>, a verified candidate has just submitted an application for your vacancy:
                     </p>
                     <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:24px;font-size:13px;">
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:130px;">Job Role:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${jobTitle}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Candidate:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${applicantName}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Email:</td><td style="padding:6px 0;color:#0f172a;"><a href="mailto:${applicantEmail}" style="color:#658A0D;">${applicantEmail}</a></td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Phone:</td><td style="padding:6px 0;color:#0f172a;">${applicantPhone || 'Available on resume'}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Notice Period:</td><td style="padding:6px 0;color:#0f172a;">${noticePeriod || 'Immediate'}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:130px;">Job Role:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${escapeHtml(jobTitle)}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Candidate:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${escapeHtml(applicantName)}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Email:</td><td style="padding:6px 0;color:#0f172a;"><a href="mailto:${escapeHtml(applicantEmail)}" style="color:#658A0D;">${escapeHtml(applicantEmail)}</a></td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Phone:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(applicantPhone || 'Available on resume')}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Notice Period:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(noticePeriod || 'Immediate')}</td></tr>
                       ${expectedSalary ? `<tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Expected CTC:</td><td style="padding:6px 0;color:#0f172a;">₹${expectedSalary.toLocaleString('en-IN')}</td></tr>` : ''}
                     </table>
                     <div style="text-align:center;">
@@ -1004,11 +1005,11 @@ async function sendApplicantStatusUpdateEmail({ seekerEmail, seekerName, jobTitl
                       Application Status Update
                     </h2>
                     <p style="margin:0 0 20px 0;font-size:13px;color:#475569;line-height:1.6;">
-                      Hello <strong>${seekerName || 'Job Seeker'}</strong>, the hiring team at <strong>${companyName}</strong> has updated the status of your application:
+                      Hello <strong>${escapeHtml(seekerName || 'Job Seeker')}</strong>, the hiring team at <strong>${escapeHtml(companyName)}</strong> has updated the status of your application:
                     </p>
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:24px;text-align:center;">
                       <div style="font-size:12px;color:#64748b;margin-bottom:6px;font-weight:600;">Position & Enterprise:</div>
-                      <div style="font-size:15px;color:#0f172a;font-weight:800;margin-bottom:12px;">${jobTitle} • ${companyName}</div>
+                      <div style="font-size:15px;color:#0f172a;font-weight:800;margin-bottom:12px;">${escapeHtml(jobTitle)} • ${escapeHtml(companyName)}</div>
                       <div style="display:inline-block;padding:6px 18px;background:${newStatus === 'SHORTLISTED' ? '#ecfccb' : newStatus === 'REJECTED' ? '#fee2e2' : '#e0f2fe'};color:${newStatus === 'SHORTLISTED' ? '#3f6212' : newStatus === 'REJECTED' ? '#991b1b' : '#0369a1'};border-radius:24px;font-size:13px;font-weight:800;letter-spacing:0.5px;">
                         ${statusLabel}
                       </div>
@@ -1071,16 +1072,16 @@ async function sendNewJobAlertMatchEmail({ seekerEmail, seekerName, alertTitle, 
                       NEW MATCHING OPENING
                     </div>
                     <h2 style="margin:0 0 16px 0;font-size:18px;color:#0f172a;font-weight:800;">
-                      ${job.title}
+                      ${escapeHtml(job.title)}
                     </h2>
                     <p style="margin:0 0 20px 0;font-size:13px;color:#475569;line-height:1.6;">
-                      Hello <strong>${seekerName || 'Job Seeker'}</strong>, a new real estate opening matching your saved alert <strong>"${alertTitle}"</strong> has just been published:
+                      Hello <strong>${escapeHtml(seekerName || 'Job Seeker')}</strong>, a new real estate opening matching your saved alert <strong>"${escapeHtml(alertTitle)}"</strong> has just been published:
                     </p>
                     <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:24px;font-size:13px;">
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:120px;">Role:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${job.title}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Enterprise:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${job.companyName || 'Verified Real Estate Developer'}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Location:</td><td style="padding:6px 0;color:#0f172a;">${job.location || 'India'}</td></tr>
-                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Job Type:</td><td style="padding:6px 0;color:#0f172a;">${job.jobType || 'Full Time'} • ${job.workMode || 'On-site'}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;width:120px;">Role:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${escapeHtml(job.title)}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Enterprise:</td><td style="padding:6px 0;color:#0f172a;font-weight:700;">${escapeHtml(job.companyName || 'Verified Real Estate Developer')}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Location:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(job.location || 'India')}</td></tr>
+                      <tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Job Type:</td><td style="padding:6px 0;color:#0f172a;">${escapeHtml(job.jobType || 'Full Time')} • ${escapeHtml(job.workMode || 'On-site')}</td></tr>
                       ${job.salaryMin ? `<tr><td style="padding:6px 0;color:#64748b;font-weight:600;">Compensation:</td><td style="padding:6px 0;color:#0f172a;">₹${job.salaryMin.toLocaleString('en-IN')} - ₹${job.salaryMax ? job.salaryMax.toLocaleString('en-IN') : 'Competitive'}</td></tr>` : ''}
                     </table>
                     <div style="text-align:center;">
@@ -1160,7 +1161,7 @@ async function sendNewsletterJobAlertConfirmationEmail({ email, recipientName = 
                       You're Now Subscribed to Real Estate Job Alerts!
                     </h1>
                     <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${recipientName || 'Job Seeker'}</strong>,
+                      Hello <strong>${escapeHtml(recipientName || 'Job Seeker')}</strong>,
                     </p>
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
                       Thank you for subscribing to Torbit Realty Job Alerts. Whenever top builders, developers, IPCs, and real estate consultancies publish new job openings, you will receive notifications directly in your inbox.
@@ -1276,29 +1277,29 @@ async function sendJobAlertBroadcastEmail({ toEmail, recipientName = 'Job Seeker
                     </div>
                     
                     <h2 style="margin: 0 0 6px 0; font-size: 20px; color: #0f172a; font-weight: 800; line-height: 1.3;">
-                      ${job.title}
+                      ${escapeHtml(job.title)}
                     </h2>
                     <div style="font-size: 14px; font-weight: 700; color: #658a0d; margin-bottom: 16px;">
-                      🏢 ${companyTitle}
+                      🏢 ${escapeHtml(companyTitle)}
                     </div>
 
                     <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
-                      Hello <strong>${recipientName || 'Job Seeker'}</strong>, a new verified real estate job opening has just been posted on Torbit Realty:
+                      Hello <strong>${escapeHtml(recipientName || 'Job Seeker')}</strong>, a new verified real estate job opening has just been posted on Torbit Realty:
                     </p>
 
                     <!-- Job Details Table -->
                     <table width="100%" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px; font-size: 13px;">
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600; width: 120px;">Role:</td>
-                        <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${job.title}</td>
+                        <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${escapeHtml(job.title)}</td>
                       </tr>
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Enterprise:</td>
-                        <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${companyTitle}</td>
+                        <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${escapeHtml(companyTitle)}</td>
                       </tr>
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Location:</td>
-                        <td style="padding: 6px 0; color: #0f172a;">📍 ${job.location || 'India'}</td>
+                        <td style="padding: 6px 0; color: #0f172a;">📍 ${escapeHtml(job.location || 'India')}</td>
                       </tr>
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Experience:</td>
@@ -1306,7 +1307,7 @@ async function sendJobAlertBroadcastEmail({ toEmail, recipientName = 'Job Seeker
                       </tr>
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Job Type:</td>
-                        <td style="padding: 6px 0; color: #0f172a;">${job.jobType || 'Full Time'} • ${job.workMode || 'On-site'}</td>
+                        <td style="padding: 6px 0; color: #0f172a;">${escapeHtml(job.jobType || 'Full Time')} • ${escapeHtml(job.workMode || 'On-site')}</td>
                       </tr>
                       <tr>
                         <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Compensation:</td>

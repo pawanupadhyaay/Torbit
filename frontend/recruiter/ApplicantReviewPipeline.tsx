@@ -19,7 +19,7 @@ import {
   Briefcase
 } from 'lucide-react';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
-import { formatCtcMetric } from '@/lib/constants';
+import { formatCtcMetric, safeUrl } from '@/lib/constants';
 
 interface ApplicantReviewPipelineProps {
   applications: any[];
@@ -352,7 +352,7 @@ export default function ApplicantReviewPipeline({
                       <div>
                         {app.resumeUrl || app.seeker?.resumeUrl ? (
                           <a
-                            href={app.resumeUrl || app.seeker?.resumeUrl}
+                            href={safeUrl(app.resumeUrl || app.seeker?.resumeUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-lime-400 px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-xs cursor-pointer"
@@ -497,7 +497,7 @@ export default function ApplicantReviewPipeline({
                 <div>
                   {selectedAppForAnswers.resumeUrl && (
                     <a
-                      href={selectedAppForAnswers.resumeUrl}
+                      href={safeUrl(selectedAppForAnswers.resumeUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 bg-slate-900 hover:bg-black text-lime-400 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs"

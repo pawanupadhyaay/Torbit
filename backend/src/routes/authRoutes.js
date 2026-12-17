@@ -12,6 +12,7 @@ const pushNotificationService = require("../services/pushNotificationService");
 const { trackRegistration } = require("../services/metaConversionsService");
 
 const { JWT_SECRET } = require("../config/jwt");
+const { cleanUrl } = require("../utils/sanitize");
 
 // In-memory OTP Store: Map<email, { otp, expiresAt, createdAt, attempts, verified }>
 const otpStore = new Map();
@@ -308,6 +309,44 @@ router.post("/reset-password", async (req, res) => {
   }
 });
 
+// Finds the accounts an email or phone number could belong to.
+// Phone numbers match on their last 10 digits exactly (formatting such as +91,
+// a leading 0 or spaces is ignored), never on a partial number.
+async function findAccountsByIdentifier(identifier) {
+  const cleanIdentifier = String(identifier).toLowerCase().trim();
+  const phone10 = String(identifier).replace(/\D/g, "").slice(-10);
+  const isPhone = !cleanIdentifier.includes("@") && /^\d{10}$/.test(phone10);
+  const candidates = await prisma.user.findMany({
+    where: {
+      OR: [
+        { email: cleanIdentifier },
+        { companyProfile: { workEmail: cleanIdentifier } },
+        ...(isPhone ? [
+          { seekerProfile: { phone: { contains: phone10 } } },
+          { companyProfile: { phone: { contains: phone10 } } }
+        ] : [])
+      ]
+    },
+    include: { seekerProfile: true, companyProfile: true },
+    take: 20
+  });
+  const samePhone = (p) => !!p && String(p).replace(/\D/g, "").slice(-10) === phone10;
+  return candidates.filter((u) =>
+    u.email === cleanIdentifier ||
+    (u.companyProfile?.workEmail || "").toLowerCase() === cleanIdentifier ||
+    (isPhone && (samePhone(u.seekerProfile?.phone) || samePhone(u.companyProfile?.phone)))
+  );
+}
+
+// Returns the account whose password matches, or null.
+async function findAccountByPassword(identifier, password) {
+  const accounts = await findAccountsByIdentifier(identifier);
+  for (const u of accounts) {
+    if (await bcrypt.compare(String(password), u.passwordHash)) return u;
+  }
+  return null;
+}
+
 function calculateSeekerProfileScore(p) {
   let score = 0;
   if (p.fullName && p.fullName.trim().length >= 2) score += 10;
@@ -509,7 +548,7 @@ router.post("/register-recruiter", async (req, res) => {
             workEmail: cleanEmail,
             phone: cleanPhone,
             gstNumber: cleanGst,
-            docUrl: certificateUrl.trim(),
+            docUrl: cleanUrl(certificateUrl.trim()),
             hqLocation: hqLocation ? hqLocation.trim() : "India",
             status: "PENDING",
             rejectionReason: `REF:${referenceId}`
@@ -574,30 +613,10 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ error: "Please provide email/phone and password." });
     }
 
-    const cleanIdentifier = identifier.toLowerCase().trim();
-    const cleanPhone = identifier.trim().replace(/[\s\-\+]/g, '').replace(/^91/, '').replace(/^0/, '');
-
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: cleanIdentifier },
-          { companyProfile: { workEmail: cleanIdentifier } },
-          ...(cleanPhone.length >= 6 ? [
-            { seekerProfile: { phone: { contains: cleanPhone } } },
-            { companyProfile: { phone: { contains: cleanPhone } } }
-          ] : [])
-        ]
-      },
-      include: { seekerProfile: true, companyProfile: true }
-    });
-
+    const user = await findAccountByPassword(identifier, password);
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials. Please check your email or phone." });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) {
-      return res.status(401).json({ error: "Invalid password. Please check your temporary or permanent password." });
+      // One message for unknown account and wrong password, so accounts can't be discovered.
+      return res.status(401).json({ error: "Invalid email/phone or password. Please check and try again." });
     }
 
     let name = user.role === "JOB_SEEKER" ? user.seekerProfile?.fullName : user.companyProfile?.companyName;
@@ -821,7 +840,7 @@ router.post("/google", async (req, res) => {
               workEmail: cleanEmail,
               phone: cleanPhone || "9800000000",
               gstNumber: cleanGst,
-              docUrl: docUrl ? docUrl.trim() : null,
+              docUrl: docUrl ? cleanUrl(docUrl.trim()) : null,
               hqLocation: hqLocation ? hqLocation.trim() : "India",
               logoUrl: avatarUrl,
               status: "PENDING",
@@ -884,28 +903,9 @@ router.post("/set-new-password", async (req, res) => {
       return res.status(400).json({ error: "New Password must be at least 6 characters long." });
     }
 
-    const cleanIdentifier = identifier.toLowerCase().trim();
-    const cleanPhone = identifier.trim().replace(/[\s\-\+]/g, '').replace(/^91/, '').replace(/^0/, '');
-
-    // Same account lookup as /login, so anyone who can log in can complete this step.
-    // Safe because the current (temporary) password is always checked below.
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: cleanIdentifier },
-          { companyProfile: { workEmail: cleanIdentifier } },
-          ...(cleanPhone.length >= 6 ? [
-            { seekerProfile: { phone: { contains: cleanPhone } } },
-            { companyProfile: { phone: { contains: cleanPhone } } }
-          ] : [])
-        ]
-      },
-      include: { companyProfile: true, seekerProfile: true }
-    });
-
-    // Same message for unknown account and wrong password, so accounts can't be discovered.
-    const match = user ? await bcrypt.compare(String(temporaryPassword), user.passwordHash) : false;
-    if (!user || !match) {
+    // Same account lookup as /login; the current (temporary) password must match.
+    const user = await findAccountByPassword(identifier, temporaryPassword);
+    if (!user) {
       return res.status(400).json({ error: "Invalid account or temporary password." });
     }
 
@@ -970,6 +970,7 @@ router.get("/me", async (req, res) => {
       include: { seekerProfile: true, companyProfile: true }
     });
 
+    if (user) delete user.passwordHash;
     res.json({ user });
   } catch (e) {
     res.json({ user: null });
@@ -1020,10 +1021,10 @@ router.put("/profile", authenticateToken, async (req, res) => {
     if (expectedSalary !== undefined) data.expectedSalary = expectedSalary ? Number(expectedSalary) : null;
     if (noticePeriod !== undefined) data.noticePeriod = noticePeriod;
     if (skills !== undefined) data.skills = skills;
-    if (portfolioUrl !== undefined) data.portfolioUrl = portfolioUrl;
-    if (resumeUrl !== undefined) data.resumeUrl = resumeUrl ? resumeUrl : null;
+    if (portfolioUrl !== undefined) data.portfolioUrl = cleanUrl(portfolioUrl);
+    if (resumeUrl !== undefined) data.resumeUrl = resumeUrl ? cleanUrl(resumeUrl) : null;
     if (resumeOriginalName !== undefined) data.resumeOriginalName = resumeOriginalName ? resumeOriginalName : null;
-    if (avatarUrl !== undefined) data.avatarUrl = avatarUrl ? avatarUrl : null;
+    if (avatarUrl !== undefined) data.avatarUrl = avatarUrl ? cleanUrl(avatarUrl) : null;
 
     // Merge existing profile with incoming changes for comprehensive, 100% accurate score calculation
     const existingProfile = existingUser.seekerProfile || {};
@@ -1085,7 +1086,7 @@ const handleCompanyProfileUpdate = async (req, res) => {
     if (phone !== undefined && phone !== null) data.phone = phone.trim();
     if (hqLocation !== undefined && hqLocation !== null) data.hqLocation = hqLocation.trim();
     if (logoUrl !== undefined) {
-      data.logoUrl = logoUrl && typeof logoUrl === 'string' ? (logoUrl.trim() || null) : (logoUrl || null);
+      data.logoUrl = logoUrl && typeof logoUrl === 'string' ? (cleanUrl(logoUrl.trim()) || null) : null;
     }
 
     const updated = await prisma.companyProfile.upsert({
@@ -1134,6 +1135,13 @@ router.post("/change-password", authenticateToken, async (req, res) => {
       const match = await bcrypt.compare(currentPassword, user.passwordHash);
       if (!match) {
         return res.status(400).json({ error: "Incorrect current password. Please check and try again." });
+      }
+    } else {
+      // Accounts created with Google have no password to type, so without the
+      // current password a change is allowed only within 15 minutes of logging in.
+      const loggedInAt = (req.user.iat || 0) * 1000;
+      if (Date.now() - loggedInAt > 15 * 60 * 1000) {
+        return res.status(400).json({ error: "Please enter your current password. If you signed up with Google, log out and sign in again, then set your password within 15 minutes." });
       }
     }
 

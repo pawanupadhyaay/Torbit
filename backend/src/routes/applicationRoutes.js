@@ -3,6 +3,7 @@ const router = express.Router();
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { authenticateToken } = require("../middleware/authMiddleware");
+const { cleanUrl } = require("../utils/sanitize");
 const { sendCompanyNewApplicantEmail, sendApplicantStatusUpdateEmail } = require("../services/emailService");
 
 // POST Apply to Job
@@ -26,6 +27,10 @@ router.post("/", authenticateToken, async (req, res) => {
       portfolioUrl,
       customAnswers
     } = req.body;
+
+    if (resumeUrl && !cleanUrl(resumeUrl)) {
+      return res.status(400).json({ error: "Invalid resume link. Please upload your resume again." });
+    }
 
     const job = await prisma.job.findUnique({ 
       where: { id: jobId },
@@ -71,7 +76,7 @@ router.post("/", authenticateToken, async (req, res) => {
         expectedSalary: expectedSalary ? Number(expectedSalary) : null,
         noticePeriod: noticePeriod || "Immediate",
         coverLetter: coverLetter || "",
-        portfolioUrl: portfolioUrl || "",
+        portfolioUrl: cleanUrl(portfolioUrl) || "",
         customAnswers: parsedAnswers,
         status: "APPLIED"
       }

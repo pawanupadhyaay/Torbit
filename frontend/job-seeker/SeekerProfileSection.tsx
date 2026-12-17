@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { User, Mail, Phone, MapPin, Briefcase, IndianRupee, FileText, CheckCircle2, AlertCircle, ChevronDown, Search, Check, GraduationCap, X, Upload, Camera, Trash2, ExternalLink, Download, Loader2 } from 'lucide-react';
-import { QUALIFICATION_CATEGORIES, calculateSeekerProfileScore } from '@/lib/constants';
+import { QUALIFICATION_CATEGORIES, calculateSeekerProfileScore, safeUrl } from '@/lib/constants';
 
 interface SeekerProfileSectionProps {
   profile: any;
@@ -785,7 +785,7 @@ export default function SeekerProfileSection({ profile, onProfileUpdated }: Seek
 
               <div className="flex items-center gap-2 shrink-0">
                 <a
-                  href={resumeUrl}
+                  href={safeUrl(resumeUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"

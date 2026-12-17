@@ -141,12 +141,12 @@ export default function AuthModal({
 
       // Load Remembered Credentials if active
       try {
+        // Passwords are never stored; clear any copy saved by older versions.
+        localStorage.removeItem('torbit_remembered_password');
         const isRemembered = localStorage.getItem('torbit_remember_me') === 'true';
         if (isRemembered) {
           const savedId = localStorage.getItem('torbit_remembered_identifier') || '';
-          const savedPass = localStorage.getItem('torbit_remembered_password') || '';
           if (savedId) setLoginIdentifier(savedId);
-          if (savedPass) setLoginPassword(savedPass);
           setRememberMe(true);
         }
       } catch (e) {}
@@ -521,7 +521,7 @@ export default function AuthModal({
         if (rememberMe) {
           localStorage.setItem('torbit_remember_me', 'true');
           localStorage.setItem('torbit_remembered_identifier', loginIdentifier.trim());
-          localStorage.setItem('torbit_remembered_password', loginPassword);
+          localStorage.removeItem('torbit_remembered_password');
         } else {
           localStorage.removeItem('torbit_remember_me');
           localStorage.removeItem('torbit_remembered_identifier');
