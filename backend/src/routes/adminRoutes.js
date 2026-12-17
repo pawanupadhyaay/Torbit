@@ -657,6 +657,8 @@ router.get("/jobs", async (req, res) => {
         displayStatus = "Closed";
       } else if (j.status === "EXPIRED") {
         displayStatus = "Expired";
+      } else if (j.status === "PAUSED") {
+        displayStatus = "Paused";
       } else {
         displayStatus = "Active";
       }
@@ -667,7 +669,7 @@ router.get("/jobs", async (req, res) => {
         company: j.company?.companyName || "Unknown Company",
         companyStatus: j.company?.status || "APPROVED",
         isSpecialJob: isSpecialJobListing(j),
-        category: j.department || "General",
+        category: (j.department === "Others" && j.customDepartment ? j.customDepartment : j.department) || "General",
         location: j.location,
         type: j.jobType,
         workMode: j.workMode,
