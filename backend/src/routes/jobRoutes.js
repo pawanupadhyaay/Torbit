@@ -263,7 +263,11 @@ router.get("/:id", async (req, res) => {
   try {
     const job = await prisma.job.findUnique({
       where: { id: req.params.id },
-      include: { company: true, _count: { select: { applications: true } } }
+      // Public endpoint: only the company fields the job list also shows (no GSTIN, phone or email).
+      include: {
+        company: { select: { id: true, companyName: true, industry: true, logoUrl: true, hqLocation: true, status: true } },
+        _count: { select: { applications: true } }
+      }
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
     res.json({ job });

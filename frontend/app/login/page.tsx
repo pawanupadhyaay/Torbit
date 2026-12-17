@@ -83,12 +83,12 @@ export default function LoginPage() {
         setIdentifier(decodeURIComponent(prefillIdentifier));
       } else {
         // Load remembered credentials if active
+        // Passwords are never stored; clear any copy saved by older versions.
+        localStorage.removeItem('torbit_remembered_password');
         const isRemembered = localStorage.getItem('torbit_remember_me') === 'true';
         if (isRemembered) {
           const savedId = localStorage.getItem('torbit_remembered_identifier');
-          const savedPass = localStorage.getItem('torbit_remembered_password');
           if (savedId) setIdentifier(savedId);
-          if (savedPass) setPassword(savedPass);
           setRememberMe(true);
         }
       }
@@ -143,7 +143,7 @@ export default function LoginPage() {
         if (rememberMe) {
           localStorage.setItem('torbit_remember_me', 'true');
           localStorage.setItem('torbit_remembered_identifier', identifier.trim());
-          localStorage.setItem('torbit_remembered_password', password);
+          localStorage.removeItem('torbit_remembered_password');
         } else {
           localStorage.removeItem('torbit_remember_me');
           localStorage.removeItem('torbit_remembered_identifier');

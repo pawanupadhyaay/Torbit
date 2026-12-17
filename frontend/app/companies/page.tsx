@@ -19,6 +19,7 @@ import {
   TrendingUp,
   CheckCircle2
 } from 'lucide-react';
+import { safeUrl } from '@/lib/constants';
 
 interface CompanyBrand {
   name: string;
@@ -324,7 +325,7 @@ export default function CompaniesPage() {
 
                     {c.websiteUrl && (
                       <a
-                        href={c.websiteUrl}
+                        href={safeUrl(c.websiteUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Visit official careers website"

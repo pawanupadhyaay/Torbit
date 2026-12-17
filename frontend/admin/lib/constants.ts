@@ -305,4 +305,18 @@ export const JOB_EXPERIENCE_RANGES = [
   '12 – 18 Years',
   '15+ Years'
 ];
-
+
+/**
+ * Returns a link that is safe to put in href, or undefined.
+ * Allows http(s) links and the site's own paths; adds https:// to bare
+ * domains (e.g. "linkedin.com/in/x"); drops javascript:, data: and other schemes.
+ */
+export function safeUrl(url?: string | null): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const u = url.trim();
+  if (!u) return undefined;
+  if (u.startsWith('/') && !u.startsWith('//')) return u;
+  if (/^https?:\/\//i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return undefined;
+  return `https://${u.replace(/^\/+/, '')}`;
+}

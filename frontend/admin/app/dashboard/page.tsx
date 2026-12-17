@@ -42,7 +42,7 @@ import AdminPostSpecialJobModal from '../../AdminPostSpecialJobModal';
 import { Building2, Star } from 'lucide-react';
 import Footer from '../../common/Footer';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
-import { formatCtcMetric, formatSalaryRange } from '@/lib/constants';
+import { formatCtcMetric, formatSalaryRange, safeUrl } from '@/lib/constants';
 
 export interface SpecialCompanyItem {
   name: string;
@@ -1873,7 +1873,7 @@ export default function AdminDashboardPage() {
                 </div>
                 {selectedCompanyForView.docUrl ? (
                   <a
-                    href={selectedCompanyForView.docUrl}
+                    href={safeUrl(selectedCompanyForView.docUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="px-3 py-1.5 bg-[#080809] hover:bg-slate-800 text-white font-bold rounded-lg text-xs flex items-center gap-1 transition"
@@ -4253,7 +4253,7 @@ export default function AdminDashboardPage() {
                         <span className="font-bold text-slate-900">Uploaded Resume:</span>
                         {activeSeekerSnapshot.resumeUrl ? (
                           <a
-                            href={activeSeekerSnapshot.resumeUrl}
+                            href={safeUrl(activeSeekerSnapshot.resumeUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-bold underline decoration-blue-300 underline-offset-2 transition cursor-pointer"
@@ -5790,7 +5790,7 @@ export default function AdminDashboardPage() {
                           </h5>
                           {company.websiteUrl ? (
                             <a
-                              href={company.websiteUrl}
+                              href={safeUrl(company.websiteUrl)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-[10px] text-blue-600 hover:underline truncate block max-w-[140px]"
@@ -6186,7 +6186,7 @@ export default function AdminDashboardPage() {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {selectedSeekerForModal.resumeUrl ? (
                     <a
-                      href={selectedSeekerForModal.resumeUrl}
+                      href={safeUrl(selectedSeekerForModal.resumeUrl)}
                       target="_blank"
                       rel="noreferrer"
                       className="px-3.5 py-1.5 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] sm:text-xs rounded-xl shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
@@ -6203,7 +6203,7 @@ export default function AdminDashboardPage() {
 
                   {selectedSeekerForModal.portfolioUrl && (
                     <a
-                      href={selectedSeekerForModal.portfolioUrl}
+                      href={safeUrl(selectedSeekerForModal.portfolioUrl)}
                       target="_blank"
                       rel="noreferrer"
                       className="px-3 py-1.5 sm:py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-bold text-[11px] sm:text-xs rounded-xl transition inline-flex items-center gap-1 cursor-pointer"
@@ -6556,7 +6556,7 @@ export default function AdminDashboardPage() {
                                   <span className="text-[10px] text-slate-400 block font-bold uppercase">RESUME</span>
                                   {app.resumeUrl ? (
                                     <a
-                                      href={app.resumeUrl}
+                                      href={safeUrl(app.resumeUrl)}
                                       target="_blank"
                                       rel="noreferrer"
                                       className="font-bold text-blue-600 hover:underline flex items-center gap-1 text-[11px]"
@@ -7096,7 +7096,7 @@ export default function AdminDashboardPage() {
                             <span className="text-[10px] text-slate-400 block font-bold uppercase">RESUME</span>
                             {app.resumeUrl ? (
                               <a
-                                href={app.resumeUrl}
+                                href={safeUrl(app.resumeUrl)}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="font-bold text-blue-600 hover:underline flex items-center gap-1 text-[11px]"

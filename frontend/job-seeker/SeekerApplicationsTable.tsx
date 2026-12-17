@@ -12,7 +12,7 @@ import {
   X,
   Briefcase
 } from 'lucide-react';
-import { formatCtcMetric } from '@/lib/constants';
+import { formatCtcMetric, safeUrl } from '@/lib/constants';
 
 interface SeekerApplicationsTableProps {
   applications: any[];
@@ -289,7 +289,7 @@ export default function SeekerApplicationsTable({ applications }: SeekerApplicat
                 </span>
                 {app.resumeUrl && (
                   <a
-                    href={app.resumeUrl}
+                    href={safeUrl(app.resumeUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-mono text-blue-600 hover:underline text-[11px]"
@@ -383,7 +383,7 @@ export default function SeekerApplicationsTable({ applications }: SeekerApplicat
                   <td className="p-3">
                     {app.resumeUrl ? (
                       <a
-                        href={app.resumeUrl}
+                        href={safeUrl(app.resumeUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-mono text-[11px] text-blue-600 hover:underline"
