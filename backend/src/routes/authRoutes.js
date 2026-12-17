@@ -16,6 +16,38 @@ const { JWT_SECRET } = require("../config/jwt");
 // In-memory OTP Store: Map<email, { otp, expiresAt, createdAt, attempts, verified }>
 const otpStore = new Map();
 
+// Google OAuth client ID (public, not a secret). Tokens issued for any other app are rejected.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "327724678292-srbf377no017sp55cfi7j22o92p782je.apps.googleusercontent.com";
+
+// Verifies a Google ID token or access token with Google and returns { email, name, picture }.
+// Returns null unless the token was issued for Torbit's client and the email is verified.
+async function verifyGoogleIdentity({ credential, accessToken }) {
+  try {
+    if (credential) {
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!r.ok) return null;
+      const info = await r.json();
+      const issuerOk = info.iss === "accounts.google.com" || info.iss === "https://accounts.google.com";
+      if (info.aud !== GOOGLE_CLIENT_ID || !issuerOk || String(info.email_verified) !== "true" || !info.email) return null;
+      return { email: info.email, name: info.name, given_name: info.given_name, family_name: info.family_name, picture: info.picture };
+    }
+    if (accessToken) {
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+      if (!r.ok) return null;
+      const info = await r.json();
+      if ((info.aud !== GOOGLE_CLIENT_ID && info.azp !== GOOGLE_CLIENT_ID) || String(info.email_verified) !== "true" || !info.email) return null;
+      // Profile details (name, picture) from the userinfo endpoint; email always from the verified tokeninfo.
+      let profile = {};
+      const u = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (u.ok) profile = await u.json();
+      return { email: info.email, name: profile.name, given_name: profile.given_name, family_name: profile.family_name, picture: profile.picture };
+    }
+  } catch (err) {
+    console.warn("Google token verification error:", err.message);
+  }
+  return null;
+}
+
 function generateOtp() {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
@@ -615,40 +647,13 @@ router.post("/login", async (req, res) => {
 // 3c. Google OAuth Authentication (Sign-in & Sign-up)
 router.post("/google", async (req, res) => {
   try {
-    const { credential, accessToken, userInfo, role, companyDetails } = req.body;
-    if (!credential && !accessToken && !userInfo) {
+    const { credential, accessToken, role, companyDetails } = req.body;
+    if (!credential && !accessToken) {
       return res.status(400).json({ error: "Google authentication token or credentials required." });
     }
 
     // 1. Verify credential token with Google tokeninfo endpoint or userinfo
-    let googlePayload = null;
-    if (credential) {
-      try {
-        const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-        if (verifyRes.ok) {
-          googlePayload = await verifyRes.json();
-        }
-      } catch (netErr) {
-        console.warn("Tokeninfo check error:", netErr);
-      }
-    }
-
-    if (!googlePayload && accessToken) {
-      try {
-        const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (userRes.ok) {
-          googlePayload = await userRes.json();
-        }
-      } catch (netErr) {
-        console.warn("Userinfo check error:", netErr);
-      }
-    }
-
-    if (!googlePayload && userInfo && userInfo.email) {
-      googlePayload = userInfo;
-    }
+    const googlePayload = await verifyGoogleIdentity({ credential, accessToken });
 
     if (!googlePayload || !googlePayload.email) {
       return res.status(401).json({ error: "Google authentication could not be verified. Please try again." });
@@ -871,8 +876,8 @@ router.post("/google", async (req, res) => {
 router.post("/set-new-password", async (req, res) => {
   try {
     const { identifier, temporaryPassword, newPassword } = req.body;
-    if (!identifier || !newPassword) {
-      return res.status(400).json({ error: "Email/Phone and New Password are required." });
+    if (!identifier || !newPassword || !temporaryPassword) {
+      return res.status(400).json({ error: "Email/Phone, current (temporary) password and new password are required." });
     }
 
     if (newPassword.length < 6) {
@@ -882,29 +887,26 @@ router.post("/set-new-password", async (req, res) => {
     const cleanIdentifier = identifier.toLowerCase().trim();
     const cleanPhone = identifier.trim().replace(/[\s\-\+]/g, '').replace(/^91/, '').replace(/^0/, '');
 
+    // Same account lookup as /login, so anyone who can log in can complete this step.
+    // Safe because the current (temporary) password is always checked below.
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { email: cleanIdentifier },
           { companyProfile: { workEmail: cleanIdentifier } },
           ...(cleanPhone.length >= 6 ? [
-            { companyProfile: { phone: { contains: cleanPhone } } },
-            { seekerProfile: { phone: { contains: cleanPhone } } }
+            { seekerProfile: { phone: { contains: cleanPhone } } },
+            { companyProfile: { phone: { contains: cleanPhone } } }
           ] : [])
         ]
       },
       include: { companyProfile: true, seekerProfile: true }
     });
 
-    if (!user) {
-      return res.status(404).json({ error: "User account not found." });
-    }
-
-    if (temporaryPassword) {
-      const match = await bcrypt.compare(temporaryPassword, user.passwordHash);
-      if (!match) {
-        return res.status(400).json({ error: "Invalid temporary password." });
-      }
+    // Same message for unknown account and wrong password, so accounts can't be discovered.
+    const match = user ? await bcrypt.compare(String(temporaryPassword), user.passwordHash) : false;
+    if (!user || !match) {
+      return res.status(400).json({ error: "Invalid account or temporary password." });
     }
 
     const newHash = await bcrypt.hash(newPassword, 10);
@@ -925,7 +927,7 @@ router.post("/set-new-password", async (req, res) => {
       email: user.email,
       role: user.role,
       name: user.companyProfile?.companyName || user.email,
-      companyStatus: "APPROVED",
+      companyStatus: user.companyProfile?.status,
       mustChangePassword: false
     }, JWT_SECRET, { expiresIn: "7d" });
 
@@ -945,8 +947,8 @@ router.post("/set-new-password", async (req, res) => {
         role: user.role,
         mustChangePassword: false,
         companyName: user.companyProfile?.companyName,
-        companyStatus: "APPROVED",
-        companyProfile: { ...user.companyProfile, rejectionReason: null, status: "APPROVED" }
+        companyStatus: user.companyProfile?.status,
+        companyProfile: user.companyProfile ? { ...user.companyProfile, rejectionReason: null } : null
       }
     });
   } catch (err) {

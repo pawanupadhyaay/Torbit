@@ -93,6 +93,7 @@ export default function CompanyProfileSettings({ company, onProfileUpdated }: Co
       try {
         res = await fetch('/api/upload', {
           method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('token') || localStorage.getItem('adminToken') || ''}` },
           body: formData
         });
       } catch (relErr) {
@@ -101,6 +102,7 @@ export default function CompanyProfileSettings({ company, onProfileUpdated }: Co
           : '/api';
         res = await fetch(`${apiBase}/upload`, {
           method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('token') || localStorage.getItem('adminToken') || ''}` },
           body: formData
         });
       }

@@ -188,6 +188,7 @@ export default function AdminPostSpecialJobModal({
 
       const res = await fetch(`${apiBase}/upload`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: formData
       });
 

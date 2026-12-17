@@ -88,7 +88,9 @@ export default function CompaniesPage() {
     let isMounted = true;
 
     // 1. Fetch configured companies from admin settings
-    fetch('/api/admin/settings')
+    fetch('/api/settings/public')
+      // Fallback while an older backend (without the public endpoint) is still live
+      .then((res) => (res.ok ? res : fetch('/api/admin/settings')))
       .then((res) => {
         if (!res.ok) throw new Error('Settings fetch failed');
         return res.json();
