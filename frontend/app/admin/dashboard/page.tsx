@@ -752,7 +752,11 @@ export default function AdminDashboardPage() {
 
       // Fetch all endpoints concurrently for maximum responsiveness
       const [statsResult, compResult, seekersResult, jobsResult, analyticsResult, categoriesResult, settingsResult, appsResult] = await Promise.allSettled([
-        fetch(`${apiBase}/admin/stats`, { headers }).then(r => r.ok ? r.json() : null),
+        fetch(`${apiBase}/admin/stats`, { headers }).then(r => {
+          // Expired or invalid admin login: sign out so the admin can log in again
+          if (r.status === 401 || r.status === 403) handleLogout();
+          return r.ok ? r.json() : null;
+        }),
         fetch(`${apiBase}/admin/companies`, { headers }).then(r => r.ok ? r.json() : null),
         fetch(`${apiBase}/admin/seekers`, { headers }).then(r => r.ok ? r.json() : null),
         fetch(`${apiBase}/admin/jobs`, { headers }).then(r => r.ok ? r.json() : null),

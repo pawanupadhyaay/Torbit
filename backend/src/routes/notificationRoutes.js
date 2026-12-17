@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const pushNotificationService = require("../services/pushNotificationService");
+const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
+
+// Only admins receive push alerts, so registering a device and sending a test require an admin login.
+const adminOnly = [authenticateToken, requireRole(["ADMIN"])];
 
 // 1. Get Public VAPID Key for browser subscription
 router.get("/vapid-public-key", (req, res) => {
@@ -17,9 +21,11 @@ router.get("/vapid-public-key", (req, res) => {
 });
 
 // 2. Register Device Push Subscription
-router.post("/subscribe", (req, res) => {
+router.post("/subscribe", adminOnly, (req, res) => {
   try {
-    const { subscription, role = "ADMIN", userId = null } = req.body;
+    const { subscription } = req.body;
+    const role = "ADMIN";
+    const userId = req.user.id;
     const userAgent = req.headers["user-agent"] || "";
 
     if (!subscription || !subscription.endpoint || !subscription.keys) {
@@ -61,7 +67,7 @@ router.post("/unsubscribe", (req, res) => {
 });
 
 // 4. Send Test Notification to Admin Devices
-router.post("/test-admin", async (req, res) => {
+router.post("/test-admin", adminOnly, async (req, res) => {
   try {
     const { title, body } = req.body;
 

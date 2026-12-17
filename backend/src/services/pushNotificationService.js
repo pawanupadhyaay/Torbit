@@ -120,8 +120,8 @@ function unsubscribe(endpoint) {
  */
 async function sendToAdmins(payload) {
   const subs = getSubscriptions();
-  // Target ADMIN roles (or untagged if admin configured)
-  const adminSubs = subs.filter((s) => s.role === "ADMIN" || !s.role);
+  // Only devices registered by a logged-in admin (they carry the admin's userId).
+  const adminSubs = subs.filter((s) => s.role === "ADMIN" && s.userId);
   if (adminSubs.length === 0) {
     console.log("ℹ️ [Push] No active admin devices registered for push notifications.");
     return { sent: 0, total: 0 };
