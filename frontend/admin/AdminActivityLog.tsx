@@ -29,6 +29,8 @@ const LABELS: Record<string, string> = {
   JOB_EDITED: 'Edited job',
   JOB_FEATURED: 'Featured job',
   JOB_UNFEATURED: 'Removed job from featured',
+  JOB_FLAGGED: 'Flagged job for review',
+  JOB_UNFLAGGED: 'Cleared job flag',
   SPECIAL_JOB_POSTED: 'Posted special job',
   CATEGORY_ADDED: 'Added category',
   CATEGORY_DELETED: 'Deleted category',

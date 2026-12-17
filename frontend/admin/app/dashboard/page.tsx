@@ -297,16 +297,6 @@ export default function AdminDashboardPage() {
   const [jobTypeFilter, setJobTypeFilter] = useState('ALL');
   const [jobFeaturedFilter, setJobFeaturedFilter] = useState<'ALL' | 'FEATURED' | 'STANDARD'>('ALL');
   const [jobSortBy, setJobSortBy] = useState<'NEWEST' | 'OLDEST' | 'APPLICANTS_DESC' | 'APPLICANTS_ASC' | 'TITLE_ASC' | 'COMPANY_ASC'>('NEWEST');
-  const [flaggedJobs, setFlaggedJobs] = useState<any[]>([]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('torbit_admin_flagged_jobs');
-      if (saved !== null) {
-        setFlaggedJobs(JSON.parse(saved));
-      }
-    } catch (e) {}
-  }, []);
 
   // Modals state
   const [selectedCompanyForView, setSelectedCompanyForView] = useState<any>(null);
@@ -663,6 +653,8 @@ export default function AdminDashboardPage() {
   const [rejectedCompanies, setRejectedCompanies] = useState<any[]>([]);
   const [seekersList, setSeekersList] = useState<any[]>([]);
   const [jobsList, setJobsList] = useState<any[]>([]);
+  // Jobs flagged by an admin for review (stored on the server, shared by all admins).
+  const flaggedJobs = React.useMemo(() => jobsList.filter((j: any) => j.isFlagged), [jobsList]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<string>('');
   const allJobCompanies = useMemo(() => {
@@ -948,7 +940,9 @@ export default function AdminDashboardPage() {
           postedOn: j.postedOn || (j.createdAt ? new Date(j.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recent'),
           rawCreatedAt: j.createdAt || null,
           status: j.status || (j.rawStatus === 'ACTIVE' ? 'Active' : j.rawStatus === 'CLOSED' ? 'Closed' : j.rawStatus === 'DRAFT' ? 'Draft' : 'Active'),
-          isFeatured: !!j.isFeatured
+          isFeatured: !!j.isFeatured,
+          isFlagged: !!j.isFlagged,
+          flagReason: j.flagReason || ''
         }));
 
         // Detect newly posted jobs
@@ -1370,16 +1364,30 @@ export default function AdminDashboardPage() {
 
   const handleRemoveJob = handleRequestRemoveJob;
 
-  // Actions: Remove Flagged Job
-  const handleRemoveFlaggedJob = (id: string) => {
-    setFlaggedJobs(prev => {
-      const updated = prev.filter(fj => fj.id !== id);
-      try {
-        localStorage.setItem('torbit_admin_flagged_jobs', JSON.stringify(updated));
-      } catch (e) {}
-      return updated;
-    });
-    showToast('Flagged listing removed permanently.');
+  // Actions: Flag / clear flag on a job (saved on the server; shown in "Flagged listings")
+  const handleSetJobFlag = async (job: any, flag: boolean) => {
+    if (!job?.id) return;
+    let reason = '';
+    if (flag) {
+      const input = typeof window !== 'undefined'
+        ? window.prompt('Why are you flagging this job? (e.g. duplicate, misleading salary, wrong category)', job.flagReason || '')
+        : '';
+      if (input === null) return; // cancelled
+      reason = input.trim() || 'Flagged for review';
+    }
+    try {
+      const res = await fetch(`/api/admin/jobs/${job.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
+        body: JSON.stringify({ isFlagged: flag, flagReason: reason })
+      });
+      if (!res.ok) throw new Error('failed');
+      setJobsList(prev => prev.map(j => j.id === job.id ? { ...j, isFlagged: flag, flagReason: flag ? reason : '' } : j));
+      setSelectedJobForView((prev: any) => prev && prev.id === job.id ? { ...prev, isFlagged: flag, flagReason: flag ? reason : '' } : prev);
+      showToast(flag ? 'Job flagged for review.' : 'Flag cleared.');
+    } catch (err) {
+      showToast('Could not update the flag. Please try again.');
+    }
   };
 
   // Sub-Admin Handlers
@@ -2247,6 +2255,20 @@ export default function AdminDashboardPage() {
                 >
                   <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                   <span>{selectedJobForView.isFeatured ? 'Featured on Home' : 'Promote / Feature'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSetJobFlag(selectedJobForView, !selectedJobForView.isFlagged)}
+                  title={selectedJobForView.isFlagged ? `Flagged: ${selectedJobForView.flagReason || ''}` : 'Flag this job for review'}
+                  className={`px-3.5 py-2 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
+                    selectedJobForView.isFlagged
+                      ? 'bg-red-100 text-red-800 hover:bg-red-200'
+                      : 'bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700'
+                  }`}
+                >
+                  <span aria-hidden="true">⚑</span>
+                  <span>{selectedJobForView.isFlagged ? 'Clear Flag' : 'Flag'}</span>
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -4852,12 +4874,18 @@ export default function AdminDashboardPage() {
                                 {fj.company}
                               </td>
                               <td className="py-3 px-4 text-gray-700 text-xs">
-                                {fj.reason}
+                                {fj.flagReason || fj.reason}
                               </td>
                               <td className="py-3 pl-4 text-right">
                                 <div className="inline-flex items-center gap-2">
                                   <button
-                                    onClick={() => handleRemoveFlaggedJob(fj.id)}
+                                    onClick={() => handleSetJobFlag(fj, false)}
+                                    className="px-3 py-1 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition cursor-pointer shadow-2xs"
+                                  >
+                                    Clear Flag
+                                  </button>
+                                  <button
+                                    onClick={() => handleRequestRemoveJob(fj)}
                                     className="px-3 py-1 text-xs font-semibold text-[#DC2626] bg-white border border-red-200 rounded-md hover:bg-red-50 transition cursor-pointer shadow-2xs"
                                   >
                                     Remove Listing

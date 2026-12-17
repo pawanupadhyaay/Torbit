@@ -521,6 +521,9 @@ router.get("/jobs", async (req, res) => {
         status: displayStatus,
         rawStatus: j.status,
         isFeatured: j.isFeatured,
+        isFlagged: !!j.isFlagged,
+        flagReason: j.flagReason || "",
+        flaggedAt: j.flaggedAt,
         description: j.description,
         skills: j.skills,
         postedOn: new Date(j.createdAt).toLocaleDateString("en-GB", {
@@ -557,8 +560,13 @@ router.delete("/jobs/:id", async (req, res) => {
 const handleUpdateJob = async (req, res) => {
   try {
     const jobId = req.params.id || req.body.jobId;
-    const { status, isFeatured } = req.body;
+    const { status, isFeatured, isFlagged, flagReason } = req.body;
     const data = {};
+    if (isFlagged !== undefined) {
+      data.isFlagged = Boolean(isFlagged);
+      data.flagReason = isFlagged ? String(flagReason || "Flagged for review").slice(0, 500) : null;
+      data.flaggedAt = isFlagged ? new Date() : null;
+    }
     if (status !== undefined) {
       data.status = String(status).toUpperCase();
     }
@@ -568,7 +576,15 @@ const handleUpdateJob = async (req, res) => {
       where: { id: jobId },
       data
     });
-    await logAdminAction(prisma, req, { targetType: "JOB", targetId: jobId, action: status !== undefined ? `JOB_STATUS_${status}` : (isFeatured !== undefined ? (isFeatured ? "JOB_FEATURED" : "JOB_UNFEATURED") : "JOB_EDITED") });
+    await logAdminAction(prisma, req, {
+      targetType: "JOB",
+      targetId: jobId,
+      action: isFlagged !== undefined ? (isFlagged ? "JOB_FLAGGED" : "JOB_UNFLAGGED")
+        : status !== undefined ? `JOB_STATUS_${status}`
+        : isFeatured !== undefined ? (isFeatured ? "JOB_FEATURED" : "JOB_UNFEATURED")
+        : "JOB_EDITED",
+      reason: isFlagged ? data.flagReason : undefined
+    });
     res.json({ success: true, job });
   } catch (err) {
     res.status(500).json({ error: "Failed to update job" });

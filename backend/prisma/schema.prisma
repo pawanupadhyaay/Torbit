@@ -14,6 +14,7 @@ model User {
   email        String          @unique
   passwordHash String
   role         String          // "JOB_SEEKER", "RECRUITER", "ADMIN"
+  adminRole    String?         // Sub-admin permission level (P2-17). null = full admin. Not used yet.
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -89,6 +90,9 @@ model Job {
   deadline         DateTime?
   openings         Int            @default(1)
   isFeatured       Boolean        @default(false)
+  isFlagged        Boolean        @default(false) // Flagged by an admin for review (duplicate, misleading, ...)
+  flagReason       String?
+  flaggedAt        DateTime?
   status           String         @default("ACTIVE")
   customQuestions  Json?
   createdAt        DateTime       @default(now())
@@ -114,6 +118,8 @@ model Application {
   status             String        @default("APPLIED")
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
+
+  @@unique([jobId, seekerId]) // one application per candidate per job
 }
 
 model Category {
@@ -149,4 +155,4 @@ model JobAlert {
   emailActive Boolean       @default(true)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
-}
+}

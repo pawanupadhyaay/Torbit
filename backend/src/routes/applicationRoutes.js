@@ -114,6 +114,10 @@ router.post("/", authenticateToken, async (req, res) => {
 
     res.json({ success: true, message: "Application submitted successfully!", application });
   } catch (err) {
+    // Database rule: one application per candidate per job (e.g. a double click).
+    if (err && err.code === "P2002") {
+      return res.status(400).json({ error: "You have already applied for this job." });
+    }
     console.error(err);
     res.status(500).json({ error: "Failed to submit application" });
   }
