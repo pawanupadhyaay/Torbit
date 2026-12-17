@@ -3,7 +3,7 @@ const router = express.Router();
 const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
-const { authenticateToken } = require("../middleware/authMiddleware");
+const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
 const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail } = require("../services/emailService");
 const settingsService = require("../services/settingsService");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
@@ -28,6 +28,9 @@ function isSpecialJobListing(job) {
   }
   return false;
 }
+
+// Every admin route requires a valid ADMIN token.
+router.use(authenticateToken, requireRole(["ADMIN"]));
 
 // 1. GET Admin Stats & Overview
 router.get("/stats", async (req, res) => {

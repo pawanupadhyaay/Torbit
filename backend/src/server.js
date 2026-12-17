@@ -12,6 +12,7 @@ const express = require("express");
 const cors = require("cors");
 const { PrismaClient } = require("@prisma/client");
 const upload = require("./middleware/uploadMiddleware");
+const { optionalAuth } = require("./middleware/authMiddleware");
 const settingsService = require("./services/settingsService");
 const { uploadToR2, isR2Configured } = require("./services/r2Service");
 
@@ -80,14 +81,26 @@ app.use((req, res, next) => {
 });
 
 // Upload Route (< 2MB & PDF/DOC/DOCX check) -> Cloudflare R2 Upload
-app.post("/api/upload", upload.single("file"), async (req, res) => {
+// Only these storage folders may be used. Without a login, only the company KYC
+// document can be uploaded (recruiter sign-up happens before an account exists).
+const UPLOAD_FOLDERS = new Set(["resumes", "avatars", "logos", "company-logos", "company-docs"]);
+const PUBLIC_UPLOAD_FOLDERS = new Set(["company-docs"]);
+
+app.post("/api/upload", optionalAuth, upload.single("file"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: "No file uploaded or file rejected by validation." });
   }
 
+  const folder = req.body.folder || "resumes";
+  if (!UPLOAD_FOLDERS.has(folder)) {
+    return res.status(400).json({ error: "Invalid upload folder." });
+  }
+  if (!req.user && !PUBLIC_UPLOAD_FOLDERS.has(folder)) {
+    return res.status(401).json({ error: "Please log in to upload files." });
+  }
+
   try {
     let fileUrl;
-    const folder = req.body.folder || "resumes";
 
     if (isR2Configured()) {
       const result = await uploadToR2(req.file.buffer, req.file.originalname, req.file.mimetype, folder);
