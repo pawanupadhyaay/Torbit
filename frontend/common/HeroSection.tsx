@@ -345,7 +345,7 @@ export default function HeroSection({ categories, onSearch, onOpenAuth }: HeroSe
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#060c18]/70 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-semibold text-[#c7dd3c] mb-2 sm:mb-3 shadow-md">
                 <AutoAwesomeOutlinedIcon sx={{ fontSize: 14 }} />
-                <span>India&apos;s #1 Dedicated Real Estate Job Portal</span>
+                <span>India&apos;s Dedicated Real Estate Job Portal</span>
               </div>
               
               <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-[28px] xl:text-[34px] 2xl:text-[38px] font-['Helvetica',Arial,sans-serif] font-black text-white tracking-tight leading-tight whitespace-nowrap drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
@@ -595,7 +595,7 @@ export default function HeroSection({ categories, onSearch, onOpenAuth }: HeroSe
                           I&apos;m a Job Seeker
                         </h4>
                         <p className="text-[10.5px] sm:text-[11.5px] text-gray-500 mt-0.5 truncate">
-                          Browse 500+ verified real estate roles
+                          Browse verified real estate roles
                         </p>
                       </div>
                     </div>
@@ -617,7 +617,7 @@ export default function HeroSection({ categories, onSearch, onOpenAuth }: HeroSe
                           I&apos;m a Job Seeker
                         </h4>
                         <p className="text-[10.5px] sm:text-[11.5px] text-gray-500 mt-0.5 truncate">
-                          Browse 500+ verified real estate roles
+                          Browse verified real estate roles
                         </p>
                       </div>
                     </div>

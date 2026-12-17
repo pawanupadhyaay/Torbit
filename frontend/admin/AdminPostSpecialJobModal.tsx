@@ -169,8 +169,8 @@ export default function AdminPostSpecialJobModal({
   const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Logo image file must be smaller than 5MB.');
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Logo image file must be smaller than 2MB.');
       return;
     }
 

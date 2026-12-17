@@ -8,6 +8,7 @@ const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatche
 const jobAlertSubscriberService = require("../services/jobAlertSubscriberService");
 const { sendNewsletterJobAlertConfirmationEmail } = require("../services/emailService");
 const pushNotificationService = require("../services/pushNotificationService");
+const { withLiveJobCounts, byJobCountDesc } = require("../services/categoryCounts");
 
 const JOB_STATUSES = new Set(["ACTIVE", "CLOSED", "PAUSED", "DRAFT", "EXPIRED"]);
 
@@ -130,7 +131,8 @@ router.get("/", async (req, res) => {
       return job;
     });
 
-    const categories = await prisma.category.findMany({ orderBy: { jobCount: "desc" } });
+    const storedCategories = await prisma.category.findMany({ orderBy: { name: "asc" } });
+    const categories = (await withLiveJobCounts(prisma, storedCategories)).sort(byJobCountDesc);
 
     res.json({ jobs, categories, showClosedJobsOnPortal: showClosed });
   } catch (err) {
@@ -144,7 +146,7 @@ router.get("/categories", async (req, res) => {
     const categories = await prisma.category.findMany({
       orderBy: { name: "asc" }
     });
-    res.json({ categories });
+    res.json({ categories: await withLiveJobCounts(prisma, categories) });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch categories" });
   }

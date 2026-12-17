@@ -265,6 +265,9 @@ export default function Header({ onOpenAuth, currentUser: propUser }: HeaderProp
 
           {/* User Slot (Role Dashboard & Logout) */}
           <div className="auth-user-slot flex items-center gap-1.5 sm:gap-2">
+            {/* Rendered only in the browser, so logged-out page HTML (what search engines read)
+                never contains dashboard or logout text. The CSS role switch still controls visibility. */}
+            {mounted && (<>
             {/* Admin Dashboard Button */}
             <Link
               href="/admin/dashboard"
@@ -308,6 +311,7 @@ export default function Header({ onOpenAuth, currentUser: propUser }: HeaderProp
               <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600 group-hover:text-red-600 shrink-0" />
               <span className="hidden sm:inline">LOGOUT</span>
             </button>
+            </>)}
           </div>
         </div>
 

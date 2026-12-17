@@ -155,6 +155,13 @@ export default function ApplicantReviewPipeline({
     }
   };
 
+  // Opening an application (details or resume) moves it from "Applied" to "Under Review".
+  const markUnderReview = (app: any) => {
+    if (app?.id && app.status === 'APPLIED') {
+      handleStatusChange(app.id, 'UNDER_REVIEW');
+    }
+  };
+
   const parseAnswers = (ans: any): any[] => {
     if (!ans) return [];
     if (typeof ans === 'string') {
@@ -353,6 +360,7 @@ export default function ApplicantReviewPipeline({
                         {app.resumeUrl || app.seeker?.resumeUrl ? (
                           <a
                             href={safeUrl(app.resumeUrl || app.seeker?.resumeUrl)}
+                            onClick={() => markUnderReview(app)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-lime-400 px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-xs cursor-pointer"
@@ -370,7 +378,7 @@ export default function ApplicantReviewPipeline({
                         <div>
                           <button
                             type="button"
-                            onClick={() => setSelectedAppForAnswers(app)}
+                            onClick={() => { setSelectedAppForAnswers(app); markUnderReview(app); }}
                             className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#b2c359]/20 hover:bg-[#b2c359]/35 text-[#243503] px-2 py-0.5 rounded-md transition cursor-pointer border border-[#b2c359]/40"
                           >
                             <FileQuestion className="w-3 h-3 text-[#85b21c]" />
@@ -498,6 +506,7 @@ export default function ApplicantReviewPipeline({
                   {selectedAppForAnswers.resumeUrl && (
                     <a
                       href={safeUrl(selectedAppForAnswers.resumeUrl)}
+                      onClick={() => markUnderReview(selectedAppForAnswers)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 bg-slate-900 hover:bg-black text-lime-400 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs"

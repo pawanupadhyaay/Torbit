@@ -39,6 +39,7 @@ import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsAc
 import SmartphoneOutlinedIcon from '@mui/icons-material/SmartphoneOutlined';
 import { isPushNotificationSupported, getPushSubscriptionState, subscribeToPushNotifications, sendTestAdminPush, isIOS, isStandalone } from '../../lib/pushNotifications';
 import AdminPostSpecialJobModal from '../../AdminPostSpecialJobModal';
+import AdminActivityLog from '../../AdminActivityLog';
 import { Building2, Star } from 'lucide-react';
 import Footer from '../../common/Footer';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
@@ -5903,6 +5904,7 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
 
+              <AdminActivityLog />
             </div>
           )}
 

@@ -51,7 +51,18 @@ const DEFAULT_TOP_COMPANIES: CompanyBrandItem[] = [
   },
 ];
 
-export default function RightSidebar({ onOpenAuth }: { onOpenAuth: (role?: any, tab?: any) => void }) {
+/** `jobs` (optional): the open jobs already loaded by the page, used for the live insight numbers. */
+export default function RightSidebar({ onOpenAuth, jobs }: { onOpenAuth: (role?: any, tab?: any) => void; jobs?: any[] }) {
+  // Live numbers instead of fixed marketing figures (shown as "—" until jobs are loaded).
+  const liveJobs = Array.isArray(jobs) ? jobs.filter((j: any) => !j?.status || j.status === 'ACTIVE') : null;
+  const insight = liveJobs && liveJobs.length
+    ? {
+        jobs: String(liveJobs.length),
+        companies: String(new Set(liveJobs.map((j: any) => j?.company?.companyName || j?.companyName).filter(Boolean)).size),
+        cities: String(new Set(liveJobs.map((j: any) => String(j?.location || '').split(',').pop()?.trim().toLowerCase()).filter(Boolean)).size),
+      }
+    : { jobs: '—', companies: '—', cities: '—' };
+
   const [alertEmail, setAlertEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
@@ -137,16 +148,16 @@ export default function RightSidebar({ onOpenAuth }: { onOpenAuth: (role?: any, 
         </div>
         <div className="grid grid-cols-3 gap-2 text-center pt-1">
           <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-            <div className="text-base font-black text-gray-900">500+</div>
+            <div className="text-base font-black text-gray-900">{insight.jobs}</div>
             <div className="text-[10px] text-gray-500 font-semibold uppercase">Active Jobs</div>
           </div>
           <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-            <div className="text-base font-black text-gray-900">250+</div>
+            <div className="text-base font-black text-gray-900">{insight.companies}</div>
             <div className="text-[10px] text-gray-500 font-semibold uppercase">Companies</div>
           </div>
           <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-            <div className="text-base font-black text-gray-900">10K+</div>
-            <div className="text-[10px] text-gray-500 font-semibold uppercase">Applications</div>
+            <div className="text-base font-black text-gray-900">{insight.cities}</div>
+            <div className="text-[10px] text-gray-500 font-semibold uppercase">Cities</div>
           </div>
         </div>
       </div>

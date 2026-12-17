@@ -15,6 +15,7 @@ const upload = require("./middleware/uploadMiddleware");
 const { optionalAuth } = require("./middleware/authMiddleware");
 const settingsService = require("./services/settingsService");
 const { uploadToR2, isR2Configured } = require("./services/r2Service");
+const { withLiveJobCounts } = require("./services/categoryCounts");
 
 const authRoutes = require("./routes/authRoutes");
 const jobRoutes = require("./routes/jobRoutes");
@@ -157,7 +158,7 @@ app.get("/api/categories", async (req, res) => {
     const categories = await prisma.category.findMany({
       orderBy: { name: "asc" }
     });
-    res.json({ categories });
+    res.json({ categories: await withLiveJobCounts(prisma, categories) });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch categories" });
   }
@@ -193,6 +194,13 @@ app.get("/api/health", async (req, res) => {
 
 // 🚨 2. Global Error Handler Middleware
 app.use((err, req, res, next) => {
+  // Upload problems are the user's to fix, not server errors.
+  if (err && err.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ error: "File is larger than 2 MB. Please upload a smaller file." });
+  }
+  if (err && /^Invalid format/.test(err.message || "")) {
+    return res.status(400).json({ error: err.message });
+  }
   console.error(`\n❌ [BACKEND ERROR] ${req.method} ${req.originalUrl}:`, err.message);
   if (err.stack) {
     console.error(err.stack);

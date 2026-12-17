@@ -38,8 +38,20 @@ router.post("/", authenticateToken, async (req, res) => {
     });
     if (!job) return res.status(404).json({ error: "Job listing not found" });
 
-    if (job.status === "CLOSED") {
-      return res.status(400).json({ error: "This job listing is closed. Applications are no longer being accepted." });
+    // Only open jobs at verified companies accept applications (paused, draft, closed or
+    // jobs of blocked / not-yet-approved companies do not).
+    if (job.status !== "ACTIVE") {
+      return res.status(400).json({ error: "This job listing is not accepting applications right now." });
+    }
+    if (job.company && job.company.status && job.company.status !== "APPROVED") {
+      return res.status(400).json({ error: "This employer is not accepting applications right now." });
+    }
+
+    // Current CTC is mandatory for experienced candidates (freshers may leave it empty).
+    const isExperienced = !!seeker.experience && !/fresher/i.test(seeker.experience);
+    const hasCurrentCtc = Number(currentSalary) > 0 || Number(seeker.currentSalary) > 0;
+    if (isExperienced && !hasCurrentCtc) {
+      return res.status(400).json({ error: "Please enter your current CTC (mandatory for experienced candidates)." });
     }
 
     const existing = await prisma.application.findFirst({ where: { jobId, seekerId: seeker.id } });
