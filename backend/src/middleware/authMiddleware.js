@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const JWT_SECRET = process.env.JWT_SECRET || "torbit-realty-super-secret-key-2026";
+const { JWT_SECRET } = require("../config/jwt");
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers["authorization"];

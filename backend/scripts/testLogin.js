@@ -4,8 +4,8 @@ async function test() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        identifier: 'upawan7273@gmail.com',
-        password: 'NdPl1508@@'
+        identifier: process.env.TEST_LOGIN_EMAIL,
+        password: process.env.TEST_LOGIN_PASSWORD
       })
     });
     const data = await res.json();

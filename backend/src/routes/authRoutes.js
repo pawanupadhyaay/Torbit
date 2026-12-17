@@ -11,7 +11,7 @@ const recruiterSettingsService = require("../services/recruiterSettingsService")
 const pushNotificationService = require("../services/pushNotificationService");
 const { trackRegistration } = require("../services/metaConversionsService");
 
-const JWT_SECRET = process.env.JWT_SECRET || "torbit-realty-super-secret-key-2026";
+const { JWT_SECRET } = require("../config/jwt");
 
 // In-memory OTP Store: Map<email, { otp, expiresAt, createdAt, attempts, verified }>
 const otpStore = new Map();
