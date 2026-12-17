@@ -969,6 +969,9 @@ async function sendApplicantStatusUpdateEmail({ seekerEmail, seekerName, jobTitl
 
   const statusLabel = {
     'SHORTLISTED': 'Shortlisted 🌟',
+    'UNDER_REVIEW': 'Under Review 📋',
+    'IN_REVIEW': 'Under Review 📋',
+    'SELECTED': 'Selected 🎉',
     'REVIEWING': 'Under Review 📋',
     'INTERVIEW': 'Interview Scheduled 🎯',
     'ACCEPTED': 'Offer / Accepted 🎉',
@@ -1343,6 +1346,36 @@ async function sendJobAlertBroadcastEmail({ toEmail, recipientName = 'Job Seeker
   return transporter.sendMail(mailOptions);
 }
 
+/**
+ * Asks a company for more KYC information (sent when an admin uses "Request info").
+ */
+async function sendCompanyInfoRequestEmail(toEmail, companyName, message) {
+  const loginUrl = process.env.FRONTEND_URL || "https://jobs.torbbitrealty.com";
+  const mailOptions = {
+    from: DEFAULT_FROM,
+    to: toEmail,
+    subject: "Action Needed: More Information for Your Company Verification - Torbit Realty",
+    text: `Dear ${companyName || "Employer"} Team,\n\nOur verification team needs a little more information to approve your company account on Torbit Realty.\n\nWhat we need: ${message}\n\nPlease reply to this email with the requested details or documents, or contact torbitinsights@gmail.com.\n\nBest regards,\nTorbit Realty Compliance Team`,
+    html: `
+      <div style="font-family: Arial, Helvetica, sans-serif; background-color: #f8fafc; padding: 24px;">
+        <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #0c1424; color: #ffffff; padding: 20px 24px; font-size: 18px; font-weight: 700;">More information needed</div>
+          <div style="padding: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+            <p style="margin: 0 0 12px;">Dear <strong>${escapeHtml(companyName || "Employer")}</strong> Team,</p>
+            <p style="margin: 0 0 12px;">Our verification team needs a little more information to approve your company account on Torbit Realty.</p>
+            <div style="background-color: #f8fafc; border-left: 4px solid #b2c359; padding: 12px 14px; margin: 16px 0; color: #0f172a;">
+              <strong>What we need:</strong><br>${escapeHtml(message).replace(/\n/g, "<br>")}
+            </div>
+            <p style="margin: 0 0 12px;">Please reply to this email with the requested details or documents, or contact <a href="mailto:torbitinsights@gmail.com" style="color: #4d5a12;">torbitinsights@gmail.com</a>.</p>
+            <p style="margin: 16px 0 0;">Best regards,<br>Torbit Realty Compliance Team</p>
+          </div>
+          <div style="padding: 12px 24px; background-color: #f1f5f9; color: #94a3b8; font-size: 11px;">© ${new Date().getFullYear()} Torbit Realty · <a href="${loginUrl}" style="color: #94a3b8;">${loginUrl.replace(/^https?:\/\//, "")}</a></div>
+        </div>
+      </div>`
+  };
+  return transporter.sendMail(mailOptions);
+}
+
 module.exports = {
   transporter,
   sendOtpEmail,
@@ -1357,7 +1390,8 @@ module.exports = {
   sendApplicantStatusUpdateEmail,
   sendNewJobAlertMatchEmail,
   sendNewsletterJobAlertConfirmationEmail,
-  sendJobAlertBroadcastEmail
+  sendJobAlertBroadcastEmail,
+  sendCompanyInfoRequestEmail
 };
 
 

@@ -214,9 +214,9 @@ export default function ApplyJobModal({
 
     setError(null);
 
-    // Strict < 5MB Limit
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size exceeds 5 MB limit. Please upload a PDF or DOC file less than 5 MB.');
+    // Strict < 2MB limit (same as the server)
+    if (file.size > 2 * 1024 * 1024) {
+      setError('File size exceeds 2 MB limit. Please upload a PDF or DOC file less than 2 MB.');
       return;
     }
 
@@ -278,6 +278,14 @@ export default function ApplyJobModal({
           return;
         }
       }
+    }
+
+    // Current CTC is mandatory for experienced candidates (same rule as the server).
+    const isExperienced = !!profile.experience && !/fresher/i.test(String(profile.experience));
+    const hasCurrentCtc = Number(String(currentSalary || '').replace(/[^0-9.]/g, '')) > 0 || Number(profile.currentSalary) > 0;
+    if (isExperienced && !hasCurrentCtc) {
+      setError('Please enter your current CTC (mandatory for experienced candidates).');
+      return;
     }
 
     if (noticeChoice === 'CUSTOM_DAYS' && (!customDays || parseInt(customDays, 10) <= 0)) {
@@ -511,7 +519,7 @@ export default function ApplyJobModal({
                     />
                     <div className="flex items-center justify-center gap-2 text-xs sm:text-[13px] text-neutral-600 font-medium">
                       <Paperclip className="w-4 h-4 text-neutral-400 group-hover:text-neutral-600" />
-                      <span>Upload PDF or DOC (max 5MB) — mandatory</span>
+                      <span>Upload PDF or DOC (max 2MB) — mandatory</span>
                     </div>
                     {uploading && (
                       <p className="text-[11px] text-[#9eb047] font-bold mt-1 animate-pulse">

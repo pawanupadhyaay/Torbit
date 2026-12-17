@@ -4,10 +4,12 @@ const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
-const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail } = require("../services/emailService");
+const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail, sendCompanyInfoRequestEmail } = require("../services/emailService");
 const settingsService = require("../services/settingsService");
 const { cleanUrl } = require("../utils/sanitize");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
+const { logAdminAction } = require("../services/auditLog");
+const { withLiveJobCounts } = require("../services/categoryCounts");
 
 // Helper to check if a job is a Special Job created from Admin Console
 function isSpecialJobListing(job) {
@@ -208,6 +210,7 @@ const handleApproveCompany = async (req, res) => {
         .catch((mailErr) => console.error("⚠️ Failed to send approval email in background:", mailErr));
     }
 
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_APPROVED" });
     res.json({
       success: true,
       message: `Company approved successfully. Temporary password (${tempPassword}) sent to ${targetEmail}.`,
@@ -247,13 +250,15 @@ const handleRejectCompany = async (req, res) => {
 
     const targetEmail = company.workEmail || company.user?.email || existingCompany.user?.email;
 
-    // Dispatch rejection email in background (non-blocking)
-    if (targetEmail) {
+    // Dispatch rejection email in background (non-blocking), unless turned off in admin Settings
+    const notify = settingsService.getSettings()?.notifications || {};
+    if (targetEmail && notify.companyRejectionEmail !== false) {
       sendCompanyRejectionEmail(targetEmail, company.companyName, rejectionMsg)
         .then(() => console.log(`✉️ [REJECTION EMAIL SENT] Sent rejection email to ${targetEmail}`))
         .catch((mailErr) => console.error("⚠️ Failed to send rejection email in background:", mailErr));
     }
 
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_REJECTED", reason: rejectionMsg });
     res.json({
       success: true,
       message: `Company rejected. Notification email sent to ${targetEmail}.`,
@@ -271,10 +276,20 @@ router.put("/companies/:id/reject", handleRejectCompany);
 const handleRequestInfoCompany = async (req, res) => {
   try {
     const { message } = req.body;
+    const infoMessage = message || 'Please upload updated KYC documents';
     const company = await prisma.companyProfile.update({
       where: { id: req.params.id },
-      data: { rejectionReason: `Info Requested: ${message || 'Please upload updated KYC documents'}` }
+      data: { rejectionReason: `Info Requested: ${infoMessage}` },
+      include: { user: { select: { email: true } } }
     });
+
+    // Tell the company what is needed (non-blocking)
+    const infoEmail = company.workEmail || company.user?.email;
+    if (infoEmail) {
+      sendCompanyInfoRequestEmail(infoEmail, company.companyName, infoMessage)
+        .catch((mailErr) => console.error("⚠️ Failed to send info-request email:", mailErr.message));
+    }
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_INFO_REQUESTED", reason: message });
     res.json({ success: true, company });
   } catch (err) {
     console.error("Request info error:", err);
@@ -291,6 +306,7 @@ const handleBlockCompany = async (req, res) => {
       where: { id: req.params.id },
       data: { status: "BLOCKED", rejectionReason: reason || "Account Blocked by Administrator" }
     });
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_BLOCKED", reason });
     res.json({ success: true, company });
   } catch (err) {
     console.error("Block error:", err);
@@ -306,6 +322,7 @@ const handleUnblockCompany = async (req, res) => {
       where: { id: req.params.id },
       data: { status: "APPROVED", rejectionReason: null }
     });
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_UNBLOCKED" });
     res.json({ success: true, company });
   } catch (err) {
     console.error("Unblock error:", err);
@@ -344,6 +361,7 @@ const handleStatusOrEditCompany = async (req, res) => {
       where: { id },
       data
     });
+    await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: id, action: status ? `COMPANY_STATUS_${status}` : "COMPANY_EDITED", reason });
     res.json({ success: true, company });
   } catch (err) {
     console.error("Update company error:", err);
@@ -424,6 +442,7 @@ const handleBlockSeeker = async (req, res) => {
       where: { id: req.params.id },
       data: { skills: updatedSkills.trim() }
     });
+    await logAdminAction(prisma, req, { targetType: "SEEKER", targetId: req.params.id, action: "SEEKER_BLOCKED" });
     res.json({ success: true, seeker: updated });
   } catch (err) {
     res.status(500).json({ error: "Failed to block seeker" });
@@ -442,6 +461,7 @@ const handleUnblockSeeker = async (req, res) => {
       where: { id: req.params.id },
       data: { skills: updatedSkills }
     });
+    await logAdminAction(prisma, req, { targetType: "SEEKER", targetId: req.params.id, action: "SEEKER_UNBLOCKED" });
     res.json({ success: true, seeker: updated });
   } catch (err) {
     res.status(500).json({ error: "Failed to unblock seeker" });
@@ -525,6 +545,7 @@ router.delete("/jobs/:id", async (req, res) => {
     await prisma.job.delete({
       where: { id: req.params.id }
     });
+    await logAdminAction(prisma, req, { targetType: "JOB", targetId: req.params.id, action: "JOB_DELETED" });
     res.json({ success: true, message: "Job listing removed permanently" });
   } catch (err) {
     console.error("Delete job error:", err);
@@ -547,6 +568,7 @@ const handleUpdateJob = async (req, res) => {
       where: { id: jobId },
       data
     });
+    await logAdminAction(prisma, req, { targetType: "JOB", targetId: jobId, action: status !== undefined ? `JOB_STATUS_${status}` : (isFeatured !== undefined ? (isFeatured ? "JOB_FEATURED" : "JOB_UNFEATURED") : "JOB_EDITED") });
     res.json({ success: true, job });
   } catch (err) {
     res.status(500).json({ error: "Failed to update job" });
@@ -722,6 +744,7 @@ router.patch("/applications/:id", async (req, res) => {
       });
     }
 
+    await logAdminAction(prisma, req, { targetType: "APPLICATION", targetId: req.params.id, action: `APPLICATION_${status}` });
     res.json({ success: true, application: updated });
   } catch (err) {
     console.error("Error updating application status:", err);
@@ -902,6 +925,7 @@ router.post("/jobs", async (req, res) => {
       console.warn("Could not sync specialJobId to settings:", sErr.message);
     }
 
+    await logAdminAction(prisma, req, { targetType: "JOB", targetId: job.id, action: "SPECIAL_JOB_POSTED", reason: job.title });
     res.json({ success: true, job });
   } catch (err) {
     console.error("Error creating special job:", err);
@@ -917,7 +941,7 @@ router.get("/categories", async (req, res) => {
     const categories = await prisma.category.findMany({
       orderBy: { name: "asc" }
     });
-    res.json({ categories });
+    res.json({ categories: await withLiveJobCounts(prisma, categories) });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch categories" });
   }
@@ -935,6 +959,7 @@ router.post("/categories", async (req, res) => {
       update: { name },
       create: { name, slug }
     });
+    await logAdminAction(prisma, req, { targetType: "CATEGORY", targetId: category.id, action: "CATEGORY_ADDED", reason: category.name });
     res.json({ success: true, category });
   } catch (err) {
     res.status(500).json({ error: "Failed to create category" });
@@ -956,6 +981,7 @@ router.delete("/categories/:idOrName", async (req, res) => {
         ]
       }
     });
+    await logAdminAction(prisma, req, { targetType: "CATEGORY", targetId: decoded, action: "CATEGORY_DELETED" });
     res.json({ success: true, message: `Category '${decoded}' deleted successfully` });
   } catch (err) {
     res.status(500).json({ error: "Failed to delete category" });
@@ -1209,6 +1235,32 @@ router.get("/analytics", async (req, res) => {
   }
 });
 
+// Admin activity log (most recent first)
+router.get("/audit-log", async (req, res) => {
+  try {
+    const take = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    const entries = await prisma.adminAuditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take,
+      include: { admin: { select: { email: true } } }
+    });
+    res.json({
+      entries: entries.map((e) => ({
+        id: e.id,
+        createdAt: e.createdAt,
+        adminEmail: e.admin?.email || "",
+        targetType: e.targetType,
+        targetId: e.targetId,
+        action: e.action,
+        reason: e.reason
+      }))
+    });
+  } catch (err) {
+    console.error("Audit log fetch error:", err.message);
+    res.status(500).json({ error: "Failed to load activity log" });
+  }
+});
+
 // 8. Settings API
 router.get("/settings", async (req, res) => {
   res.json({ settings: settingsService.getSettings() });
@@ -1217,6 +1269,7 @@ router.get("/settings", async (req, res) => {
 router.put("/settings", async (req, res) => {
   try {
     const updated = settingsService.updateSettings(req.body);
+    await logAdminAction(prisma, req, { targetType: "SETTINGS", targetId: "platform", action: "SETTINGS_UPDATED", reason: Object.keys(req.body || {}).join(", ") });
     res.json({ success: true, settings: updated });
   } catch (err) {
     res.status(500).json({ error: "Failed to save settings" });

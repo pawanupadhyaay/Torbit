@@ -234,9 +234,9 @@ export default function JobApplicationView({
 
     setError(null);
 
-    // Strict < 5MB Limit
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size exceeds 5 MB limit. Please upload a PDF or DOC file less than 5 MB.');
+    // Strict < 2MB limit (same as the server)
+    if (file.size > 2 * 1024 * 1024) {
+      setError('File size exceeds 2 MB limit. Please upload a PDF or DOC file less than 2 MB.');
       return;
     }
 
@@ -299,6 +299,14 @@ export default function JobApplicationView({
           return;
         }
       }
+    }
+
+    // Current CTC is mandatory for experienced candidates (same rule as the server).
+    const isExperienced = !!profile.experience && !/fresher/i.test(String(profile.experience));
+    const hasCurrentCtc = Number(String(currentSalary || '').replace(/[^0-9.]/g, '')) > 0 || Number(profile.currentSalary) > 0;
+    if (isExperienced && !hasCurrentCtc) {
+      setError('Please enter your current CTC (mandatory for experienced candidates).');
+      return;
     }
 
     if (noticeChoice === 'CUSTOM_DAYS' && (!customDays || parseInt(customDays, 10) <= 0)) {
@@ -743,7 +751,7 @@ export default function JobApplicationView({
                     {uploading ? 'Uploading your document...' : 'Click to Upload your Resume / CV'}
                   </span>
                   <span className="text-[11px] text-gray-500 mt-1">
-                    Accepts PDF, DOC, DOCX files up to 5 MB
+                    Accepts PDF, DOC, DOCX files up to 2 MB
                   </span>
                   <input
                     type="file"
