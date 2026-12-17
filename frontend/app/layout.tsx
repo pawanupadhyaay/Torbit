@@ -4,10 +4,28 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbbitrealty.com'),
-  title: 'Torbit Jobs | Premier Career & Job Portal',
-  description: 'Enterprise Job Portal for Top Talent & Verified Hiring Employers.',
+  title: {
+    default: 'Torbit Jobs | Premier Career & Job Portal',
+    template: '%s | Torbit Jobs',
+  },
+  description: 'Real estate jobs in India: sales, marketing, construction, leasing and more at verified developers and builders. Search and apply in one click on Torbit Jobs.',
+  applicationName: 'Torbit Jobs',
   alternates: {
     canonical: './',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'Torbit Jobs',
+    locale: 'en_IN',
+    title: 'Torbit Jobs | Real Estate Jobs in India',
+    description: 'Search real estate jobs at verified developers and builders across India and apply in one click.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Torbit Jobs – Real estate jobs in India' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Torbit Jobs | Real Estate Jobs in India',
+    description: 'Search real estate jobs at verified developers and builders across India and apply in one click.',
+    images: ['/og-image.png'],
   },
   icons: {
     icon: [

@@ -1,100 +1,79 @@
 import { MetadataRoute } from 'next';
+import {
+  SITE_URL, getLiveJobs, getCategories, jobPath, companyName, companyPath, cityOf, cityPath, categoryPath,
+} from '@/lib/seo';
 
+export const revalidate = 3600;
+
+/**
+ * Only indexable pages: main pages, live job pages, and category / company / city
+ * pages that have open jobs. No query-string URLs, no login page.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://jobs.torbbitrealty.com').replace(/\/$/, '');
-  const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://torbit-job-kdpdj.ondigitalocean.app').replace(/\/$/, '');
+  const now = new Date();
+  const [jobs, categories] = await Promise.all([getLiveJobs(), getCategories()]);
+  const latest = (list: { updatedAt: string }[]) =>
+    list.reduce((max, j) => {
+      const d = new Date(j.updatedAt);
+      return !isNaN(d.getTime()) && d > max ? d : max;
+    }, new Date(0));
+  const newestJob = jobs.length ? latest(jobs) : now;
 
-  // 1. Core Static Pages
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: `${siteUrl}`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${siteUrl}/jobs`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${siteUrl}/companies`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${siteUrl}/categories`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${siteUrl}/login`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
-      url: `${siteUrl}/register`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${siteUrl}/seeker`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${siteUrl}/recruiter`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
+  const staticPages: MetadataRoute.Sitemap = [
+    { url: SITE_URL, lastModified: newestJob, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${SITE_URL}/jobs`, lastModified: newestJob, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/companies`, lastModified: newestJob, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/categories`, lastModified: newestJob, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/register`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/seeker`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/recruiter`, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  // 2. Dynamic Job Listings
-  let dynamicJobRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const res = await fetch(`${backendUrl}/api/jobs`, {
-      next: { revalidate: 3600 }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const jobs = Array.isArray(data) ? data : (data.jobs || []);
-      dynamicJobRoutes = jobs.map((job: any) => ({
-        url: `${siteUrl}/jobs?jobId=${job.id}`,
-        lastModified: job.updatedAt ? new Date(job.updatedAt) : new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-      }));
-    }
-  } catch (err) {
-    // Gracefully handle if backend is not reachable at build-time
-  }
+  const jobPages: MetadataRoute.Sitemap = jobs.map((job) => ({
+    url: `${SITE_URL}${jobPath(job)}`,
+    lastModified: new Date(job.updatedAt),
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
 
-  // 3. Dynamic Category Pages
-  let dynamicCategoryRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const res = await fetch(`${backendUrl}/api/categories`, {
-      next: { revalidate: 86400 }
+  const group = (keyOf: (j: (typeof jobs)[number]) => string) => {
+    const map = new Map<string, typeof jobs>();
+    jobs.forEach((j) => {
+      const k = keyOf(j);
+      if (k) map.set(k, [...(map.get(k) || []), j]);
     });
-    if (res.ok) {
-      const data = await res.json();
-      const categories = Array.isArray(data) ? data : (data.categories || []);
-      dynamicCategoryRoutes = categories.map((cat: any) => ({
-        url: `${siteUrl}/categories?cat=${encodeURIComponent(cat.slug || cat.name || '')}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }));
-    }
-  } catch (err) {
-    // Gracefully handle if backend is not reachable at build-time
-  }
+    return map;
+  };
 
-  return [...staticRoutes, ...dynamicJobRoutes, ...dynamicCategoryRoutes];
+  const byDepartment = group((j) => j.department);
+  const categoryPages: MetadataRoute.Sitemap = categories
+    .filter((c) => byDepartment.has(c.name))
+    .map((c) => ({
+      url: `${SITE_URL}${categoryPath(c.slug)}`,
+      lastModified: latest(byDepartment.get(c.name)!),
+      changeFrequency: 'daily',
+      priority: 0.7,
+    }));
+
+  const companyPages: MetadataRoute.Sitemap = Array.from(group((j) => companyName(j)).entries()).map(([name, list]) => ({
+    url: `${SITE_URL}${companyPath(name)}`,
+    lastModified: latest(list),
+    changeFrequency: 'weekly',
+    priority: 0.6,
+  }));
+
+  const cityPages: MetadataRoute.Sitemap = Array.from(group((j) => cityOf(j.location)).entries()).map(([city, list]) => ({
+    url: `${SITE_URL}${cityPath(city)}`,
+    lastModified: latest(list),
+    changeFrequency: 'daily',
+    priority: 0.7,
+  }));
+
+  // Different spellings (e.g. "Noida" / "noida") map to one URL: keep each URL once.
+  const seen = new Set<string>();
+  return [...staticPages, ...jobPages, ...categoryPages, ...companyPages, ...cityPages].filter((e) => {
+    if (seen.has(e.url)) return false;
+    seen.add(e.url);
+    return true;
+  });
 }

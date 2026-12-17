@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useBodyScrollLock from '@/lib/useBodyScrollLock';
 import { formatSalaryRange } from '@/lib/constants';
+import { jobPath } from '@/lib/seo';
 import {
   X,
   MapPin,
@@ -90,6 +91,8 @@ export default function JobDetailsModal({
   const getShareUrl = () => {
     if (typeof window === 'undefined') return '';
     const origin = window.location.origin;
+    // Indexable job page (rich link preview); its Apply button opens the usual apply flow.
+    if (job?.id && job?.title) return `${origin}${jobPath({ id: job.id, title: job.title, location: job.location })}`;
     return `${origin}/jobs?jobId=${job?.id || ''}`;
   };
 
