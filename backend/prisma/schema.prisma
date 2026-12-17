@@ -14,7 +14,8 @@ model User {
   email        String          @unique
   passwordHash String
   role         String          // "JOB_SEEKER", "RECRUITER", "ADMIN"
-  adminRole    String?         // Sub-admin permission level (P2-17). null = full admin. Not used yet.
+  adminRole    String?         // Admin permission level (P2-17): SUPER, APPROVALS, JOBS, SUPPORT, VIEWER, REVOKED. null = full admin.
+  adminName    String?         // Display name for admin / sub-admin accounts (P2-17)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
