@@ -43,7 +43,7 @@ import SmartphoneOutlinedIcon from '@mui/icons-material/SmartphoneOutlined';
 import { isPushNotificationSupported, getPushSubscriptionState, subscribeToPushNotifications, sendTestAdminPush, isIOS, isStandalone } from '@/lib/pushNotifications';
 import AdminPostSpecialJobModal from '@/common/AdminPostSpecialJobModal';
 import AdminActivityLog from '@/admin/AdminActivityLog';
-import ShareJobButton from '@/common/ShareJobButton';
+import ShareJobButton from '@/admin/ShareJobButton';
 import { Building2 } from 'lucide-react';
 import Footer from '@/common/Footer';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';

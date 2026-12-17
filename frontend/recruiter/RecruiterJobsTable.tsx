@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import EditJobModal from './EditJobModal';
 import { formatSalaryRange } from '@/lib/constants';
-import ShareJobButton from '../common/ShareJobButton';
+import ShareJobButton from '../admin/ShareJobButton';
 
 interface RecruiterJobsTableProps {
   jobs: any[];

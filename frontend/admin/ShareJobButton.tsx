@@ -5,7 +5,8 @@
  * options: phone share sheet, WhatsApp, LinkedIn, Telegram, Email, copy link, open page.
  * Only live jobs (ACTIVE at an approved company) can be shared; others show why not.
  *
- * Imported with relative paths so it works in the main site and the separate admin app.
+ * Lives in frontend/admin/ so the separate admin app (which only installs its own
+ * packages on Vercel) can resolve react/lucide-react; the main site imports it too.
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
