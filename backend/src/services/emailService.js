@@ -1376,6 +1376,36 @@ async function sendCompanyInfoRequestEmail(toEmail, companyName, message) {
   return transporter.sendMail(mailOptions);
 }
 
+/**
+ * Invites a new administrator (Settings → Administrators) with a temporary password.
+ */
+async function sendAdminInviteEmail(toEmail, name, roleLabel, temporaryPassword, loginUrl) {
+  const mailOptions = {
+    from: DEFAULT_FROM,
+    to: toEmail,
+    subject: "You've been added as a Torbit Realty administrator",
+    text: `Hello ${name || "there"},\n\nYou have been added as an administrator on Torbit Realty with the role: ${roleLabel}.\n\nSign in: ${loginUrl}\nEmail: ${toEmail}\nTemporary password: ${temporaryPassword}\n\nPlease sign in and change your password using "Forgot password" on the login page.\n\nIf you did not expect this email, contact torbitinsights@gmail.com.\n\nTorbit Realty`,
+    html: `
+      <div style="font-family: Arial, Helvetica, sans-serif; background-color: #f8fafc; padding: 24px;">
+        <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #0c1424; color: #ffffff; padding: 20px 24px; font-size: 18px; font-weight: 700;">Administrator access</div>
+          <div style="padding: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+            <p style="margin: 0 0 12px;">Hello <strong>${escapeHtml(name || "there")}</strong>,</p>
+            <p style="margin: 0 0 12px;">You have been added as an administrator on Torbit Realty with the role <strong>${escapeHtml(roleLabel)}</strong>.</p>
+            <table style="width: 100%; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; margin: 12px 0;">
+              <tr><td style="color: #64748b; width: 150px; padding: 4px 0;">Sign in</td><td><a href="${escapeHtml(loginUrl)}" style="color: #4d5a12; font-weight: 700;">${escapeHtml(loginUrl.replace(/^https?:\/\//, ""))}</a></td></tr>
+              <tr><td style="color: #64748b; padding: 4px 0;">Email</td><td style="font-weight: 700; color: #0f172a;">${escapeHtml(toEmail)}</td></tr>
+              <tr><td style="color: #64748b; padding: 4px 0;">Temporary password</td><td style="font-family: monospace; font-weight: 700; color: #0f172a;">${escapeHtml(temporaryPassword)}</td></tr>
+            </table>
+            <p style="margin: 0 0 12px;">Please sign in and set your own password with <strong>Forgot password</strong> on the login page.</p>
+            <p style="margin: 0; color: #64748b; font-size: 12px;">If you did not expect this email, contact torbitinsights@gmail.com.</p>
+          </div>
+        </div>
+      </div>`
+  };
+  return transporter.sendMail(mailOptions);
+}
+
 module.exports = {
   transporter,
   sendOtpEmail,
@@ -1391,7 +1421,8 @@ module.exports = {
   sendNewJobAlertMatchEmail,
   sendNewsletterJobAlertConfirmationEmail,
   sendJobAlertBroadcastEmail,
-  sendCompanyInfoRequestEmail
+  sendCompanyInfoRequestEmail,
+  sendAdminInviteEmail
 };
 
 

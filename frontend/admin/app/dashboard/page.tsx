@@ -527,10 +527,7 @@ export default function AdminDashboardPage() {
   } | null>(null);
 
   // Sub-Admin state & modal
-  const [subAdmins, setSubAdmins] = useState<any[]>([
-    { id: 'admin-main', name: 'Rahul Kapoor', role: 'Super Admin', access: 'Full platform access' },
-    { id: 'admin-support', name: 'Sana Iyer', role: 'Approvals-only Admin', access: 'Company Approvals only' }
-  ]);
+  const [subAdmins, setSubAdmins] = useState<any[]>([]);
   const [isSubAdminModalOpen, setIsSubAdminModalOpen] = useState(false);
   const [editingSubAdminId, setEditingSubAdminId] = useState<string | null>(null);
   const [subAdminForm, setSubAdminForm] = useState({
@@ -539,6 +536,53 @@ export default function AdminDashboardPage() {
     role: 'Support Admin',
     access: 'Standard review'
   });
+
+  // Administrators and roles (P2-17): loaded from the server; only Super Admins can manage them.
+  const ADMIN_ROLE_KEYS: Record<string, string> = {
+    'Super Admin': 'SUPER',
+    'Approvals-only Admin': 'APPROVALS',
+    'Job Moderation Admin': 'JOBS',
+    'Support Admin': 'SUPPORT',
+    'Read-Only Viewer': 'VIEWER',
+  };
+  const ADMIN_ROLE_ACCESS: Record<string, string> = {
+    'Super Admin': 'Full access, including Settings and managing administrators',
+    'Approvals-only Admin': 'Approve, reject or request info on company registrations',
+    'Job Moderation Admin': 'Edit, feature, flag and delete jobs; update application status',
+    'Support Admin': 'Block / unblock candidates; request info from companies',
+    'Read-Only Viewer': 'View everything, change nothing',
+  };
+  const [myAdmin, setMyAdmin] = useState<{ role: string; roleLabel?: string } | null>(null);
+  const adminApiBase = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL)
+    ? process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '')
+    : '/api';
+  const adminAuthHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` });
+
+  const loadAdmins = React.useCallback(async () => {
+    try {
+      const meRes = await fetch(`${adminApiBase}/admin/me`, { headers: adminAuthHeaders() });
+      if (!meRes.ok) return;
+      const me = (await meRes.json())?.admin;
+      setMyAdmin(me || null);
+      if (me?.role !== 'SUPER') {
+        setSubAdmins([]);
+        return;
+      }
+      const res = await fetch(`${adminApiBase}/admin/sub-admins`, { headers: adminAuthHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSubAdmins((data?.admins || []).map((a: any) => ({
+        id: a.id,
+        name: a.name || a.email,
+        email: a.email,
+        role: a.roleLabel,
+        access: a.access,
+        isSelf: !!a.isSelf,
+      })));
+    } catch (e) {}
+  }, [adminApiBase]);
+
+  useEffect(() => { loadAdmins(); }, [loadAdmins]);
 
   // Category in-app modal
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -691,7 +735,7 @@ export default function AdminDashboardPage() {
           router.replace('/');
           return;
         }
-        const name = u.name || u.fullName || 'Rahul Kapoor';
+        const name = u.name || u.fullName || 'Admin';
         setAdminProfile({
           name,
           email: u.email || 'admin@torbit.in',
@@ -717,7 +761,6 @@ export default function AdminDashboardPage() {
       const savedSettings = localStorage.getItem('torbitAdminSettings');
       if (savedSettings) {
         const parsed = JSON.parse(savedSettings);
-        if (parsed.subAdmins && parsed.subAdmins.length > 0) setSubAdmins(parsed.subAdmins);
         if (parsed.notificationSettings) setNotificationSettings(parsed.notificationSettings);
         if (parsed.notificationTemplates) setNotificationTemplates(parsed.notificationTemplates);
         if (parsed.categoriesList) setCategoriesList(parsed.categoriesList);
@@ -1027,6 +1070,34 @@ export default function AdminDashboardPage() {
       isFetchingRef.current = false;
     }
   }, []);
+
+  // Restricted admin roles: when the server refuses a change because of the admin's role,
+  // explain why and reload the data so the screen doesn't show a change that never happened.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const originalFetch = window.fetch;
+    const guardedFetch: typeof window.fetch = async (input, init) => {
+      const res = await originalFetch(input, init);
+      try {
+        const url = typeof input === 'string' ? input : (input as any)?.url || String(input);
+        const method = String(init?.method || 'GET').toUpperCase();
+        if (res.status === 403 && method !== 'GET' && /\/admin\//.test(url)) {
+          const data = await res.clone().json().catch(() => ({}));
+          if (data?.code === 'ROLE_FORBIDDEN') {
+            // Shown after the button's own (optimistic) success message, so it replaces it.
+            setTimeout(() => {
+              showToast(data.error || 'Your admin role does not allow this action.');
+              fetchAdminData(false);
+            }, 350);
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+    window.fetch = guardedFetch;
+    return () => { window.fetch = originalFetch; };
+  }, [fetchAdminData]);
+
 
   // Dedicated instant fetch when admin switches analytics timeframe
   const fetchAnalyticsOnly = useCallback(async (timeframe: '7D' | '30D' | '90D' | 'ALL') => {
@@ -1396,8 +1467,8 @@ export default function AdminDashboardPage() {
     setSubAdminForm({
       name: '',
       email: '',
-      role: 'Support Admin',
-      access: 'Standard review & ticket management'
+      role: 'Read-Only Viewer',
+      access: ADMIN_ROLE_ACCESS['Read-Only Viewer']
     });
     setIsSubAdminModalOpen(true);
   };
@@ -1413,45 +1484,61 @@ export default function AdminDashboardPage() {
     setIsSubAdminModalOpen(true);
   };
 
-  const handleSaveSubAdminModal = (e: React.FormEvent) => {
+  const handleSaveSubAdminModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subAdminForm.name.trim()) {
       showToast('Please enter administrator full name.');
       return;
     }
-
-    if (editingSubAdminId) {
-      setSubAdmins(prev =>
-        prev.map(a =>
-          a.id === editingSubAdminId
-            ? {
-                ...a,
-                name: subAdminForm.name.trim(),
-                role: subAdminForm.role,
-                access: subAdminForm.access
-              }
-            : a
-        )
-      );
-      showToast(`Administrator ${subAdminForm.name.trim()} updated successfully.`);
-    } else {
-      const newAdmin = {
-        id: `admin-${Date.now()}`,
-        name: subAdminForm.name.trim(),
-        role: subAdminForm.role,
-        access: subAdminForm.access
-      };
-      setSubAdmins(prev => [...prev, newAdmin]);
-      showToast(`New administrator ${subAdminForm.name.trim()} added!`);
+    const roleKey = ADMIN_ROLE_KEYS[subAdminForm.role] || 'VIEWER';
+    try {
+      const res = editingSubAdminId
+        ? await fetch(`${adminApiBase}/admin/sub-admins/${editingSubAdminId}`, {
+            method: 'PATCH',
+            headers: adminAuthHeaders(),
+            body: JSON.stringify({ name: subAdminForm.name.trim(), role: roleKey })
+          })
+        : await fetch(`${adminApiBase}/admin/sub-admins`, {
+            method: 'POST',
+            headers: adminAuthHeaders(),
+            body: JSON.stringify({ name: subAdminForm.name.trim(), email: subAdminForm.email.trim(), role: roleKey })
+          });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Could not save administrator.');
+        return;
+      }
+      if (editingSubAdminId) {
+        showToast(`Administrator ${subAdminForm.name.trim()} updated.`);
+      } else if (data.emailSent === false && data.temporaryPassword) {
+        // Invitation email failed: show the temporary password once so it can be shared securely.
+        window.alert(`The invitation email could not be sent.\n\nShare these sign-in details with ${subAdminForm.email.trim()} securely:\nTemporary password: ${data.temporaryPassword}`);
+      } else {
+        showToast(`Invitation sent to ${subAdminForm.email.trim()}.`);
+      }
+      setIsSubAdminModalOpen(false);
+      loadAdmins();
+    } catch (err) {
+      showToast('Could not save administrator. Please try again.');
     }
-
-    setIsSubAdminModalOpen(false);
   };
 
-  const handleDeleteSubAdmin = (id: string) => {
-    setSubAdmins(prev => prev.filter(a => a.id !== id));
-    setIsSubAdminModalOpen(false);
-    showToast('Administrator removed.');
+  const handleDeleteSubAdmin = async (id: string) => {
+    const target = subAdmins.find((a: any) => a.id === id);
+    if (typeof window !== 'undefined' && !window.confirm(`Remove ${target?.name || 'this administrator'}? They will lose admin access immediately.`)) return;
+    try {
+      const res = await fetch(`${adminApiBase}/admin/sub-admins/${id}`, { method: 'DELETE', headers: adminAuthHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Could not remove administrator.');
+        return;
+      }
+      setIsSubAdminModalOpen(false);
+      showToast('Administrator removed.');
+      loadAdmins();
+    } catch (err) {
+      showToast('Could not remove administrator. Please try again.');
+    }
   };
 
   // Category in-app modal
@@ -2504,7 +2591,7 @@ export default function AdminDashboardPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Sana Iyer"
+                  placeholder="Full name"
                   value={subAdminForm.name}
                   onChange={(e) => setSubAdminForm(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#b2c359]/40 focus:border-[#b2c359] transition"
@@ -2519,12 +2606,7 @@ export default function AdminDashboardPage() {
                   value={subAdminForm.role}
                   onChange={(e) => {
                     const selectedRole = e.target.value;
-                    let defaultAccess = 'Standard review';
-                    if (selectedRole === 'Super Admin') defaultAccess = 'Full platform access';
-                    if (selectedRole === 'Approvals-only Admin') defaultAccess = 'Company Approvals only';
-                    if (selectedRole === 'Job Moderation Admin') defaultAccess = 'Job Listings & Moderation only';
-                    if (selectedRole === 'Read-Only Viewer') defaultAccess = 'View only access';
-                    setSubAdminForm(prev => ({ ...prev, role: selectedRole, access: defaultAccess }));
+                    setSubAdminForm(prev => ({ ...prev, role: selectedRole, access: ADMIN_ROLE_ACCESS[selectedRole] || '' }));
                   }}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#b2c359]/40 focus:border-[#b2c359] transition cursor-pointer"
                 >
@@ -2536,28 +2618,35 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
 
+              <p className="-mt-1.5 text-[11px] text-slate-500">{ADMIN_ROLE_ACCESS[subAdminForm.role] || ''}</p>
+
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1">
-                  Access Privileges Description
+                  Email {!editingSubAdminId && <span className="text-red-500">*</span>}
                 </label>
                 <input
-                  type="text"
-                  placeholder="e.g. Full platform access"
-                  value={subAdminForm.access}
-                  onChange={(e) => setSubAdminForm(prev => ({ ...prev, access: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#b2c359]/40 focus:border-[#b2c359] transition"
+                  type="email"
+                  required={!editingSubAdminId}
+                  readOnly={!!editingSubAdminId}
+                  placeholder="name@company.com"
+                  value={subAdminForm.email}
+                  onChange={(e) => setSubAdminForm(prev => ({ ...prev, email: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#b2c359]/40 focus:border-[#b2c359] transition read-only:opacity-70"
                 />
+                {!editingSubAdminId && (
+                  <p className="mt-1 text-[11px] text-slate-500">They'll get an email with a temporary password to sign in.</p>
+                )}
               </div>
 
               <div className="pt-3 flex items-center justify-between gap-2 border-t border-slate-100">
-                {editingSubAdminId && editingSubAdminId !== 'admin-main' ? (
+                {editingSubAdminId && !subAdmins.find((a: any) => a.id === editingSubAdminId)?.isSelf ? (
                   <button
                     type="button"
                     onClick={() => handleDeleteSubAdmin(editingSubAdminId)}
                     className="px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition flex items-center gap-1 cursor-pointer"
                   >
                     <DeleteOutlineOutlinedIcon sx={{ fontSize: 16 }} />
-                    <span>Delete</span>
+                    <span>Remove</span>
                   </button>
                 ) : <div />}
 
@@ -5378,6 +5467,7 @@ export default function AdminDashboardPage() {
                       Create sub-admin accounts with restricted governance access (e.g., approvals-only admin).
                     </p>
                   </div>
+                  {myAdmin?.role === 'SUPER' && (
                   <button
                     onClick={handleOpenAddSubAdmin}
                     className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 bg-[#b2c359] hover:bg-[#84b21d] text-[#080809] font-bold text-xs rounded-xl shadow-2xs transition cursor-pointer"
@@ -5385,7 +5475,14 @@ export default function AdminDashboardPage() {
                     <PersonAddOutlinedIcon sx={{ fontSize: 15 }} />
                     <span>+ Add Sub-Admin</span>
                   </button>
+                  )}
                 </div>
+
+                {myAdmin && myAdmin.role !== 'SUPER' && (
+                  <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    You are signed in as <strong>{myAdmin.roleLabel || myAdmin.role}</strong>. Only Super Admins can add or change administrators.
+                  </p>
+                )}
 
                 {/* Desktop View Table */}
                 <div className="hidden md:block overflow-x-auto">
@@ -5402,7 +5499,8 @@ export default function AdminDashboardPage() {
                       {subAdmins.map((admin) => (
                         <tr key={admin.id} className="hover:bg-slate-50/60 transition">
                           <td className="py-3 pr-4 font-semibold text-slate-900 text-xs sm:text-[13px]">
-                            {admin.name}
+                            {admin.name}{admin.isSelf ? ' (you)' : ''}
+                            {admin.email && admin.email !== admin.name && <div className="text-[10px] font-normal text-slate-400">{admin.email}</div>}
                           </td>
                           <td className="py-3 px-4 text-slate-700 text-xs">
                             <span className="bg-slate-100 text-slate-800 font-bold px-2 py-0.5 rounded-md text-[11px]">
@@ -5445,6 +5543,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="pt-1">
+                  {myAdmin?.role === 'SUPER' && (
                   <button
                     onClick={handleOpenAddSubAdmin}
                     className="w-full sm:w-auto px-4 py-2.5 bg-[#b2c359] hover:bg-[#84b21d] text-[#080809] font-bold text-xs rounded-xl shadow-2xs transition cursor-pointer flex items-center justify-center gap-1.5"
@@ -5452,6 +5551,7 @@ export default function AdminDashboardPage() {
                     <PersonAddOutlinedIcon sx={{ fontSize: 16 }} />
                     <span>+ Add Sub-Admin</span>
                   </button>
+                  )}
                 </div>
               </div>
 

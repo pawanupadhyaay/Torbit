@@ -4,11 +4,13 @@ const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
-const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail, sendCompanyInfoRequestEmail } = require("../services/emailService");
+const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail, sendCompanyInfoRequestEmail, sendAdminInviteEmail } = require("../services/emailService");
 const settingsService = require("../services/settingsService");
 const { cleanUrl } = require("../utils/sanitize");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
 const { logAdminAction } = require("../services/auditLog");
+const { ROLES, effectiveRole, adminAccess } = require("../services/adminAccess");
+const crypto = require("crypto");
 const { withLiveJobCounts } = require("../services/categoryCounts");
 
 // Helper to check if a job is a Special Job created from Admin Console
@@ -34,6 +36,160 @@ function isSpecialJobListing(job) {
 
 // Every admin route requires a valid ADMIN token.
 router.use(authenticateToken, requireRole(["ADMIN"]));
+// Admin roles (P2-17): removed admins are refused; each role may only make the changes it covers.
+router.use(adminAccess(prisma));
+
+// The signed-in admin's own role (used by the console to show what they can do).
+router.get("/me", async (req, res) => {
+  try {
+    const me = await prisma.user.findUnique({ where: { id: req.user.id }, select: { id: true, email: true, adminName: true } });
+    res.json({
+      admin: {
+        id: me?.id,
+        email: me?.email,
+        name: me?.adminName || "",
+        role: req.adminRole,
+        roleLabel: ROLES[req.adminRole]?.label,
+        access: ROLES[req.adminRole]?.access
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to load admin profile" });
+  }
+});
+
+/* ---------------- Administrators (Super Admin only; enforced by adminAccess) ---------------- */
+
+const SUB_ADMIN_ROLES = Object.keys(ROLES); // SUPER, APPROVALS, JOBS, SUPPORT, VIEWER
+
+const formatAdmin = (u, selfId) => {
+  const role = effectiveRole(u);
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.adminName || "",
+    role,
+    roleLabel: ROLES[role]?.label || role,
+    access: ROLES[role]?.access || "",
+    isSelf: u.id === selfId,
+    createdAt: u.createdAt
+  };
+};
+
+// Super Admins other than `excludeId` (to keep at least one).
+async function countOtherSuperAdmins(excludeId) {
+  const admins = await prisma.user.findMany({ where: { role: "ADMIN", NOT: { id: excludeId } }, select: { role: true, adminRole: true } });
+  return admins.filter((u) => effectiveRole(u) === "SUPER").length;
+}
+
+const adminLoginUrl = () => (process.env.ADMIN_URL || "https://torbit-admin.vercel.app").replace(/\/$/, "");
+
+router.get("/sub-admins", async (req, res) => {
+  try {
+    const admins = await prisma.user.findMany({
+      where: { role: "ADMIN" },
+      select: { id: true, email: true, role: true, adminRole: true, adminName: true, createdAt: true },
+      orderBy: { createdAt: "asc" }
+    });
+    res.json({ admins: admins.filter((u) => effectiveRole(u)).map((u) => formatAdmin(u, req.user.id)) });
+  } catch (err) {
+    console.error("List admins error:", err.message);
+    res.status(500).json({ error: "Failed to load administrators" });
+  }
+});
+
+router.post("/sub-admins", async (req, res) => {
+  try {
+    const name = String(req.body?.name || "").trim().slice(0, 80);
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const role = String(req.body?.role || "").toUpperCase();
+    if (!name) return res.status(400).json({ error: "Please enter the administrator's name." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Please enter a valid email address." });
+    if (!SUB_ADMIN_ROLES.includes(role)) return res.status(400).json({ error: "Please choose a valid role." });
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing && existing.role !== "ADMIN") {
+      return res.status(400).json({ error: "This email already belongs to a job seeker or recruiter account. Use a different email." });
+    }
+    if (existing && effectiveRole(existing)) {
+      return res.status(400).json({ error: "This email is already an administrator." });
+    }
+
+    const tempPassword = `Torbit-${crypto.randomBytes(6).toString("hex")}`;
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    const data = { role: "ADMIN", adminRole: role, adminName: name, passwordHash };
+    const user = existing
+      ? await prisma.user.update({ where: { id: existing.id }, data })           // re-activating a removed admin
+      : await prisma.user.create({ data: { email, ...data } });
+
+    let emailSent = true;
+    try {
+      await sendAdminInviteEmail(email, name, ROLES[role].label, tempPassword, adminLoginUrl());
+    } catch (mailErr) {
+      emailSent = false;
+      console.error("⚠️ Admin invite email failed:", mailErr.message);
+    }
+    await logAdminAction(prisma, req, { targetType: "ADMIN", targetId: user.id, action: "ADMIN_ADDED", reason: `${email} as ${ROLES[role].label}` });
+    res.json({
+      success: true,
+      admin: formatAdmin(user, req.user.id),
+      emailSent,
+      // Only returned when the invitation email could not be sent, so the Super Admin can share it securely.
+      ...(emailSent ? {} : { temporaryPassword: tempPassword })
+    });
+  } catch (err) {
+    console.error("Add admin error:", err.message);
+    res.status(500).json({ error: "Failed to add administrator" });
+  }
+});
+
+router.patch("/sub-admins/:id", async (req, res) => {
+  try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target || !effectiveRole(target)) return res.status(404).json({ error: "Administrator not found." });
+    const data = {};
+    if (req.body?.name !== undefined) data.adminName = String(req.body.name).trim().slice(0, 80) || null;
+    if (req.body?.role !== undefined) {
+      const role = String(req.body.role).toUpperCase();
+      if (!SUB_ADMIN_ROLES.includes(role)) return res.status(400).json({ error: "Please choose a valid role." });
+      if (role !== effectiveRole(target)) {
+        if (target.id === req.user.id) return res.status(400).json({ error: "You can't change your own role." });
+        if (effectiveRole(target) === "SUPER" && (await countOtherSuperAdmins(target.id)) === 0) {
+          return res.status(400).json({ error: "At least one Super Admin is required." });
+        }
+      }
+      data.adminRole = role;
+    }
+    const updated = await prisma.user.update({ where: { id: target.id }, data });
+    await logAdminAction(prisma, req, { targetType: "ADMIN", targetId: target.id, action: "ADMIN_UPDATED", reason: `${target.email}${data.adminRole ? ` → ${ROLES[data.adminRole].label}` : ""}` });
+    res.json({ success: true, admin: formatAdmin(updated, req.user.id) });
+  } catch (err) {
+    console.error("Update admin error:", err.message);
+    res.status(500).json({ error: "Failed to update administrator" });
+  }
+});
+
+// Removing an administrator revokes access immediately (also for open sessions) and keeps
+// their activity log history. Their password is replaced so they can't sign in.
+router.delete("/sub-admins/:id", async (req, res) => {
+  try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target || !effectiveRole(target)) return res.status(404).json({ error: "Administrator not found." });
+    if (target.id === req.user.id) return res.status(400).json({ error: "You can't remove yourself." });
+    if (effectiveRole(target) === "SUPER" && (await countOtherSuperAdmins(target.id)) === 0) {
+      return res.status(400).json({ error: "At least one Super Admin is required." });
+    }
+    await prisma.user.update({
+      where: { id: target.id },
+      data: { adminRole: "REVOKED", passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10) }
+    });
+    await logAdminAction(prisma, req, { targetType: "ADMIN", targetId: target.id, action: "ADMIN_REMOVED", reason: target.email });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Remove admin error:", err.message);
+    res.status(500).json({ error: "Failed to remove administrator" });
+  }
+});
 
 // 1. GET Admin Stats & Overview
 router.get("/stats", async (req, res) => {
