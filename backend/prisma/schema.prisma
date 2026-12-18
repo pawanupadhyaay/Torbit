@@ -157,3 +157,47 @@ model JobAlert {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 }
+
+// ---- Durable storage (Round 2): replaces files on the server disk and in-memory maps ----
+
+// Key-value settings: "platform" (admin Settings), "vapid" (push keys if not in env),
+// "recruiter:<email-or-id>" (recruiter notification preferences).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// Email subscribers from the "Get Job Alerts" widget (no account needed).
+model JobAlertSubscriber {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  name            String    @default("")
+  source          String    @default("common_dashboard")
+  isActive        Boolean   @default(true)
+  subscribedAt    DateTime  @default(now())
+  reactivatedAt   DateTime?
+  unsubscribedAt  DateTime?
+  lastAlertSentAt DateTime?
+}
+
+// Browser push devices (admin alerts).
+model PushSubscription {
+  endpoint  String   @id
+  keys      Json
+  role      String   @default("ADMIN")
+  userId    String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// One-time email codes (sign-up and password reset). Only a hash of the code is stored.
+model OtpCode {
+  email     String   @id
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

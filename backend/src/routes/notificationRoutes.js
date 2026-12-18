@@ -7,9 +7,9 @@ const { authenticateToken, requireRole } = require("../middleware/authMiddleware
 const adminOnly = [authenticateToken, requireRole(["ADMIN"])];
 
 // 1. Get Public VAPID Key for browser subscription
-router.get("/vapid-public-key", (req, res) => {
+router.get("/vapid-public-key", async (req, res) => {
   try {
-    const publicKey = pushNotificationService.getPublicKey();
+    const publicKey = await pushNotificationService.getPublicKey();
     if (!publicKey) {
       return res.status(500).json({ error: "Push notification service is not configured with a public key." });
     }
@@ -21,7 +21,7 @@ router.get("/vapid-public-key", (req, res) => {
 });
 
 // 2. Register Device Push Subscription
-router.post("/subscribe", adminOnly, (req, res) => {
+router.post("/subscribe", adminOnly, async (req, res) => {
   try {
     const { subscription } = req.body;
     const role = "ADMIN";
@@ -32,7 +32,7 @@ router.post("/subscribe", adminOnly, (req, res) => {
       return res.status(400).json({ error: "Invalid subscription payload." });
     }
 
-    const result = pushNotificationService.subscribe({
+    const result = await pushNotificationService.subscribe({
       subscription,
       role,
       userId,
@@ -51,14 +51,14 @@ router.post("/subscribe", adminOnly, (req, res) => {
 });
 
 // 3. Unsubscribe Device
-router.post("/unsubscribe", (req, res) => {
+router.post("/unsubscribe", async (req, res) => {
   try {
     const { endpoint } = req.body;
     if (!endpoint) {
       return res.status(400).json({ error: "Endpoint is required." });
     }
 
-    pushNotificationService.unsubscribe(endpoint);
+    await pushNotificationService.unsubscribe(endpoint);
     res.json({ success: true, message: "Device unsubscribed successfully." });
   } catch (err) {
     console.error("Error unsubscribing device:", err);

@@ -14,8 +14,8 @@ const { trackRegistration } = require("../services/metaConversionsService");
 const { JWT_SECRET } = require("../config/jwt");
 const { cleanUrl } = require("../utils/sanitize");
 
-// In-memory OTP Store: Map<email, { otp, expiresAt, createdAt, attempts, verified }>
-const otpStore = new Map();
+// One-time codes are stored by otpService (database, hashed; memory until the DB update is run).
+const otpService = require("../services/otpService");
 
 // Google OAuth client ID (public, not a secret). Tokens issued for any other app are rejected.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "327724678292-srbf377no017sp55cfi7j22o92p782je.apps.googleusercontent.com";
@@ -50,7 +50,7 @@ async function verifyGoogleIdentity({ credential, accessToken }) {
 }
 
 function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return otpService.generateCode();
 }
 
 // 0a. Send Verification OTP via Email (from torbitinsights@gmail.com)
@@ -70,7 +70,7 @@ router.post("/send-otp", async (req, res) => {
     }
 
     // Rate limiter: 15s between OTP requests
-    const existingOtp = otpStore.get(cleanEmail);
+    const existingOtp = await otpService.get(cleanEmail);
     if (existingOtp && Date.now() - existingOtp.createdAt < 15000) {
       return res.status(429).json({ error: "Please wait 15 seconds before requesting another code." });
     }
@@ -78,13 +78,7 @@ router.post("/send-otp", async (req, res) => {
     const otp = generateOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    otpStore.set(cleanEmail, {
-      otp,
-      expiresAt,
-      createdAt: Date.now(),
-      attempts: 0,
-      verified: false
-    });
+    await otpService.set(cleanEmail, otp, 10 * 60 * 1000);
 
     sendOtpEmail(cleanEmail, otp, fullName || "Candidate")
       .then(() => console.log(`✉️ [OTP SENT] Sent verification code to ${cleanEmail}`))
@@ -109,28 +103,28 @@ router.post("/verify-otp", async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const record = otpStore.get(cleanEmail);
+    const record = await otpService.get(cleanEmail);
 
     if (!record) {
       return res.status(400).json({ error: "No active OTP found. Please request a new verification code." });
     }
 
     if (Date.now() > record.expiresAt) {
-      otpStore.delete(cleanEmail);
+      await otpService.remove(cleanEmail);
       return res.status(400).json({ error: "This OTP code has expired. Please request a new one." });
     }
 
     if (record.attempts >= 5) {
-      otpStore.delete(cleanEmail);
+      await otpService.remove(cleanEmail);
       return res.status(400).json({ error: "Too many failed attempts. Please request a new code." });
     }
 
-    if (record.otp.trim() !== otp.toString().trim()) {
-      record.attempts += 1;
+    if (!otpService.matches(record, otp)) {
+      await otpService.recordFailedAttempt(cleanEmail);
       return res.status(400).json({ error: "Invalid verification code. Please check your email." });
     }
 
-    record.verified = true;
+    await otpService.markVerified(cleanEmail);
     console.log(`✅ [OTP VERIFIED] Email ${cleanEmail} verified successfully`);
     res.json({
       success: true,
@@ -165,7 +159,7 @@ router.post("/forgot-password-otp", async (req, res) => {
     }
 
     // Rate limiter: 15s between OTP requests
-    const existingOtp = otpStore.get(cleanEmail);
+    const existingOtp = await otpService.get(cleanEmail);
     if (existingOtp && Date.now() - existingOtp.createdAt < 15000) {
       const waitSeconds = Math.ceil((15000 - (Date.now() - existingOtp.createdAt)) / 1000);
       return res.status(429).json({ error: `Please wait ${waitSeconds} seconds before requesting another code.` });
@@ -174,13 +168,7 @@ router.post("/forgot-password-otp", async (req, res) => {
     const otp = generateOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    otpStore.set(cleanEmail, {
-      otp,
-      expiresAt,
-      createdAt: Date.now(),
-      attempts: 0,
-      verified: false
-    });
+    await otpService.set(cleanEmail, otp, 10 * 60 * 1000);
 
     const displayName = user.seekerProfile?.fullName || user.companyProfile?.companyName || "User";
     const roleLabel = user.role === "JOB_SEEKER" 
@@ -220,24 +208,24 @@ router.post("/reset-password", async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const record = otpStore.get(cleanEmail);
+    const record = await otpService.get(cleanEmail);
 
     if (!record) {
       return res.status(400).json({ error: "No active password reset request found for this email. Please request a new code." });
     }
 
     if (Date.now() > record.expiresAt) {
-      otpStore.delete(cleanEmail);
+      await otpService.remove(cleanEmail);
       return res.status(400).json({ error: "This verification code has expired (10 minutes limit). Please request a new one." });
     }
 
     if (record.attempts >= 5) {
-      otpStore.delete(cleanEmail);
+      await otpService.remove(cleanEmail);
       return res.status(400).json({ error: "Too many failed attempts. Please request a fresh OTP code." });
     }
 
-    if (record.otp.trim() !== otp.toString().trim()) {
-      record.attempts += 1;
+    if (!otpService.matches(record, otp)) {
+      await otpService.recordFailedAttempt(cleanEmail);
       return res.status(400).json({ error: "Invalid OTP code. Please check your email inbox and enter the 6-digit code." });
     }
 
@@ -249,7 +237,7 @@ router.post("/reset-password", async (req, res) => {
       include: { seekerProfile: true, companyProfile: true }
     });
 
-    otpStore.delete(cleanEmail);
+    await otpService.remove(cleanEmail);
     console.log(`✅ [PASSWORD RESET] Password successfully reset for ${cleanEmail} (${updatedUser.role})`);
 
     // 2. Clear temp pass flag if recruiter
@@ -1162,7 +1150,7 @@ router.post("/change-password", authenticateToken, async (req, res) => {
 router.get("/recruiter-settings", authenticateToken, async (req, res) => {
   try {
     const identifier = req.user.id;
-    const settings = recruiterSettingsService.getRecruiterSettings(identifier);
+    const settings = await recruiterSettingsService.getRecruiterSettings(identifier);
     res.json({ success: true, settings });
   } catch (err) {
     console.error("Get recruiter settings error:", err);
@@ -1174,7 +1162,7 @@ router.put("/recruiter-settings", authenticateToken, async (req, res) => {
   try {
     const identifier = req.user.id;
     const { instantAlerts, dailyDigest, jobStatusAlerts, autoAcknowledge } = req.body;
-    const updated = recruiterSettingsService.updateRecruiterSettings(identifier, {
+    const updated = await recruiterSettingsService.updateRecruiterSettings(identifier, {
       instantAlerts: Boolean(instantAlerts),
       dailyDigest: Boolean(dailyDigest),
       jobStatusAlerts: Boolean(jobStatusAlerts),

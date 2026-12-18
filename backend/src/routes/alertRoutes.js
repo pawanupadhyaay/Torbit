@@ -68,7 +68,7 @@ router.post("/subscribe", async (req, res) => {
       return res.status(400).json({ error: "Please enter a valid email address." });
     }
 
-    const result = jobAlertSubscriberService.subscribe(email, { 
+    const result = await jobAlertSubscriberService.subscribe(email, { 
       name: name || "", 
       source: source || "common_dashboard" 
     });
@@ -104,7 +104,7 @@ router.post("/unsubscribe", async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: "Email is required." });
-    const success = jobAlertSubscriberService.unsubscribe(email);
+    const success = await jobAlertSubscriberService.unsubscribe(email);
     res.json({ success, message: success ? "Unsubscribed successfully." : "Email not found." });
   } catch (err) {
     res.status(500).json({ error: "Failed to unsubscribe." });

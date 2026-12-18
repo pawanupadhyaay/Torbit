@@ -29,7 +29,7 @@ router.post("/subscribe-alerts", async (req, res) => {
       return res.status(400).json({ error: "Please enter a valid email address." });
     }
 
-    const result = jobAlertSubscriberService.subscribe(email, {
+    const result = await jobAlertSubscriberService.subscribe(email, {
       name: name || "",
       source: source || "common_dashboard"
     });
