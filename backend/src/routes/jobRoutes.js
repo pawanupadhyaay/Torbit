@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
-const { authenticateToken } = require("../middleware/authMiddleware");
+const { authenticateToken, optionalAuth } = require("../middleware/authMiddleware");
 const settingsService = require("../services/settingsService");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
 const jobAlertSubscriberService = require("../services/jobAlertSubscriberService");
@@ -71,6 +71,8 @@ router.get("/", async (req, res) => {
     const where = showClosed
       ? { status: { in: ["ACTIVE", "CLOSED"] } }
       : { status: "ACTIVE" };
+    // Jobs of companies blocked by an administrator are not shown publicly.
+    where.AND = [{ company: { status: { not: "BLOCKED" } } }];
 
     if (q) {
       where.OR = [
@@ -85,7 +87,7 @@ router.get("/", async (req, res) => {
     if (jobType && jobType !== "All Job Types") where.jobType = jobType;
     if (featured === "true") where.isFeatured = true;
     if (company && company !== "All Companies") {
-      where.company = { companyName: { contains: company.trim(), mode: "insensitive" } };
+      where.AND.push({ company: { companyName: { contains: company.trim(), mode: "insensitive" } } });
     }
 
     const rawJobs = await prisma.job.findMany({
@@ -264,7 +266,7 @@ router.get("/my/listings", authenticateToken, async (req, res) => {
 });
 
 // GET single job
-router.get("/:id", async (req, res) => {
+router.get("/:id", optionalAuth, async (req, res) => {
   try {
     const job = await prisma.job.findUnique({
       where: { id: req.params.id },
@@ -275,6 +277,11 @@ router.get("/:id", async (req, res) => {
       }
     });
     if (!job) return res.status(404).json({ error: "Job not found" });
+    // A blocked company's jobs are hidden from the public; admins and the company itself still see them.
+    if (job.company?.status === "BLOCKED" && req.user?.role !== "ADMIN") {
+      const own = req.user?.role === "RECRUITER" && await prisma.companyProfile.findFirst({ where: { id: job.companyId, userId: req.user.id }, select: { id: true } });
+      if (!own) return res.status(404).json({ error: "Job not found" });
+    }
     res.json({ job });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch job" });

@@ -6,7 +6,7 @@ async function withLiveJobCounts(prisma, categories) {
   try {
     const grouped = await prisma.job.groupBy({
       by: ["department"],
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", company: { status: { not: "BLOCKED" } } },
       _count: { _all: true }
     });
     const counts = new Map(grouped.map((g) => [g.department, g._count._all]));

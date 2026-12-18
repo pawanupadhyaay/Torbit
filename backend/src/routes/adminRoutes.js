@@ -11,6 +11,15 @@ const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatche
 const { logAdminAction } = require("../services/auditLog");
 const { ROLES, effectiveRole, adminAccess } = require("../services/adminAccess");
 const crypto = require("crypto");
+const accountStatus = require("../services/accountStatus");
+
+// A hard-to-guess temporary password, e.g. "Torbit-k7Rm2qXw9P" (no easily confused characters).
+function generateTempPassword() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < 10; i++) out += alphabet[crypto.randomInt(alphabet.length)];
+  return `Torbit-${out}`;
+}
 const { withLiveJobCounts } = require("../services/categoryCounts");
 
 // Helper to check if a job is a Special Job created from Admin Console
@@ -334,9 +343,8 @@ const handleApproveCompany = async (req, res) => {
       return res.status(404).json({ error: "Company profile not found." });
     }
 
-    // Generate random 5-digit temporary password: Torbit#XXXXX
-    const randomDigits = Math.floor(10000 + Math.random() * 90000);
-    const tempPassword = `Torbit#${randomDigits}`;
+    // Random temporary password from a secure generator (the company must change it at first login)
+    const tempPassword = generateTempPassword();
     const tempPasswordHash = await bcrypt.hash(tempPassword, 10);
 
     // Update user password to temp password
@@ -462,6 +470,7 @@ const handleBlockCompany = async (req, res) => {
       where: { id: req.params.id },
       data: { status: "BLOCKED", rejectionReason: reason || "Account Blocked by Administrator" }
     });
+    accountStatus.forget(company.userId);
     await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_BLOCKED", reason });
     res.json({ success: true, company });
   } catch (err) {
@@ -478,6 +487,7 @@ const handleUnblockCompany = async (req, res) => {
       where: { id: req.params.id },
       data: { status: "APPROVED", rejectionReason: null }
     });
+    accountStatus.forget(company.userId);
     await logAdminAction(prisma, req, { targetType: "COMPANY", targetId: req.params.id, action: "COMPANY_UNBLOCKED" });
     res.json({ success: true, company });
   } catch (err) {
@@ -598,6 +608,7 @@ const handleBlockSeeker = async (req, res) => {
       where: { id: req.params.id },
       data: { skills: updatedSkills.trim() }
     });
+    accountStatus.forget(seeker.userId);
     await logAdminAction(prisma, req, { targetType: "SEEKER", targetId: req.params.id, action: "SEEKER_BLOCKED" });
     res.json({ success: true, seeker: updated });
   } catch (err) {
@@ -617,6 +628,7 @@ const handleUnblockSeeker = async (req, res) => {
       where: { id: req.params.id },
       data: { skills: updatedSkills }
     });
+    accountStatus.forget(seeker.userId);
     await logAdminAction(prisma, req, { targetType: "SEEKER", targetId: req.params.id, action: "SEEKER_UNBLOCKED" });
     res.json({ success: true, seeker: updated });
   } catch (err) {
