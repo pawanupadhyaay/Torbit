@@ -71,6 +71,18 @@ export async function subscribeToPushNotifications(role: string = 'ADMIN', userI
 
     const applicationServerKey = urlBase64ToUint8Array(publicKey);
     let subscription = await registration.pushManager.getSubscription();
+
+    // A subscription made with older server keys can't receive pushes: replace it.
+    if (subscription) {
+      const currentKey = subscription.options?.applicationServerKey;
+      const sameKey = currentKey
+        ? (() => { const a = new Uint8Array(currentKey); return a.length === applicationServerKey.length && a.every((v, i) => v === applicationServerKey[i]); })()
+        : true;
+      if (!sameKey) {
+        await subscription.unsubscribe().catch(() => {});
+        subscription = null;
+      }
+    }
     
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({

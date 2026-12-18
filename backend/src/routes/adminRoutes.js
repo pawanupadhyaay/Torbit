@@ -1025,7 +1025,7 @@ router.post("/jobs", async (req, res) => {
               logoUrl: cleanLogoUrl,
               websiteUrl: typeof item === 'object' ? item.websiteUrl || '' : ''
             };
-            settingsService.updateSettings({ specialJobCompanies: existingList });
+            await settingsService.updateSettings({ specialJobCompanies: existingList });
           }
         } else if (req.body.addToTopHiring === true) {
           existingList.push({
@@ -1034,7 +1034,7 @@ router.post("/jobs", async (req, res) => {
             logoUrl: cleanLogoUrl || '',
             websiteUrl: ''
           });
-          settingsService.updateSettings({ specialJobCompanies: existingList });
+          await settingsService.updateSettings({ specialJobCompanies: existingList });
         }
       } catch (settingsErr) {
         console.warn("Could not sync special company to settings:", settingsErr.message);
@@ -1093,7 +1093,7 @@ router.post("/jobs", async (req, res) => {
         : [];
       if (!existingJobIds.includes(job.id)) {
         existingJobIds.push(job.id);
-        settingsService.updateSettings({ specialJobIds: existingJobIds });
+        await settingsService.updateSettings({ specialJobIds: existingJobIds });
       }
     } catch (sErr) {
       console.warn("Could not sync specialJobId to settings:", sErr.message);
@@ -1442,7 +1442,7 @@ router.get("/settings", async (req, res) => {
 
 router.put("/settings", async (req, res) => {
   try {
-    const updated = settingsService.updateSettings(req.body);
+    const updated = await settingsService.updateSettings(req.body);
     await logAdminAction(prisma, req, { targetType: "SETTINGS", targetId: "platform", action: "SETTINGS_UPDATED", reason: Object.keys(req.body || {}).join(", ") });
     res.json({ success: true, settings: updated });
   } catch (err) {

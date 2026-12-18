@@ -40,6 +40,15 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
+// Keep platform settings in sync with the database (reloaded at most every 30 seconds, so
+// every server copy sees admin changes). Never blocks a request if the database is slow or
+// the new table doesn't exist yet: the last known settings are used.
+app.use((req, res, next) => {
+  Promise.race([settingsService.refresh(), new Promise((r) => setTimeout(r, 1500))])
+    .catch(() => {})
+    .finally(() => next());
+});
+
 // 📝 1. Advanced CRUD & API Request Logger Middleware
 app.use((req, res, next) => {
   const start = Date.now();

@@ -76,7 +76,7 @@ async function dispatchJobAlertNotifications(job, companyName) {
 
   // 2. Broadcast to all active subscribers from the "Get Job Alerts" widget
   try {
-    const activeSubscribers = jobAlertSubscriberService.getActiveSubscribers();
+    const activeSubscribers = await jobAlertSubscriberService.getActiveSubscribers();
     console.log(`📋 [Job Alert Dispatcher] Found ${activeSubscribers.length} active newsletter subscribers`);
 
     for (const sub of activeSubscribers) {
@@ -104,7 +104,7 @@ async function dispatchJobAlertNotifications(job, companyName) {
         }
       })
       .then(() => {
-        jobAlertSubscriberService.recordAlertSent(normEmail);
+        return jobAlertSubscriberService.recordAlertSent(normEmail);
       })
       .catch((err) => {
         console.error(`⚠️ [Job Alert Dispatcher] Error broadcasting to subscriber ${normEmail}:`, err.message);
