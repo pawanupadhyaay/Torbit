@@ -11,12 +11,12 @@ export default function Footer() {
   };
 
   const quickLinks = [
-    { title: 'Privacy Policy', href: 'https://torbitrealty.com/privacy-policy/' },
-    { title: 'Disclaimer', href: 'https://torbitrealty.com/disclaimer/' },
-    { title: 'Shipping Policy', href: 'https://torbitrealty.com/shipping-policy/' },
-    { title: 'Return & Refund Policy', href: 'https://torbitrealty.com/return-refund-policy/' },
-    { title: 'Cancellation Policy', href: 'https://torbitrealty.com/cancellation-policy/' },
-    { title: 'Terms Of Use', href: 'https://torbitrealty.com/terms-of-use/' }
+    { title: 'Privacy Policy', href: 'https://torbbitrealty.com/privacy-policy/' },
+    { title: 'Disclaimer', href: 'https://torbbitrealty.com/disclaimer/' },
+    { title: 'Shipping Policy', href: 'https://torbbitrealty.com/shipping-policy/' },
+    { title: 'Return & Refund Policy', href: 'https://torbbitrealty.com/return-refund-policy/' },
+    { title: 'Cancellation Policy', href: 'https://torbbitrealty.com/cancellation-policy/' },
+    { title: 'Terms Of Use', href: 'https://torbbitrealty.com/terms-of-use/' }
   ];
 
   const portalLinks = [
@@ -24,7 +24,7 @@ export default function Footer() {
     { title: 'Search All Jobs', href: '/jobs' },
     { title: 'Post a Job', href: '/register?role=RECRUITER' },
     { title: 'Candidate Portal', href: '/register?role=JOB_SEEKER' },
-    { title: 'Torbit Main Website', href: 'https://torbitrealty.com', external: true }
+    { title: 'Torbit Main Website', href: 'https://torbbitrealty.com', external: true }
   ];
 
   return (
