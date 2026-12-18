@@ -3,7 +3,7 @@
  * 
  * Automatically resolves the Backend API & Server URL based on current runtime:
  * 1. Local Development -> Reads from .env.local (e.g. http://localhost:5000/api)
- * 2. Production Deployment -> Reads from .env.production (e.g. https://api.torbitrealty.com/api)
+ * 2. Production Deployment -> Reads from .env.production (e.g. https://<your-backend>/api)
  */
 
 export const getApiBaseUrl = (): string => {

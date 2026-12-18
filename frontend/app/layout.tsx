@@ -12,7 +12,7 @@ const siteSchema = [
     alternateName: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
-    sameAs: ['https://torbitrealty.com'],
+    sameAs: ['https://torbbitrealty.com'],
     email: 'torbitinsights@gmail.com',
   },
   {

@@ -448,13 +448,13 @@ export default function RecruiterDashboardPage() {
                       </span>
                     </div>
                     <a
-                      href="https://torbitrealty.com"
+                      href="https://torbbitrealty.com"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-2 text-[10px] font-bold text-gray-300 hover:text-white flex items-center gap-1"
                     >
                       <ExternalLink className="w-3 h-3 text-[#b2c359]" />
-                      <span>torbitrealty.com</span>
+                      <span>torbbitrealty.com</span>
                     </a>
                   </div>
                 </div>

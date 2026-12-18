@@ -333,7 +333,7 @@ export default function Header({ onOpenAuth, currentUser: propUser }: HeaderProp
 
           {/* MAIN WEBSITE button (replaces Forum button) */}
           <a
-            href="https://torbitrealty.com"
+            href="https://torbbitrealty.com"
             target="_blank"
             rel="noopener noreferrer"
             title="Go to Torbit Realty Main Website"
@@ -345,7 +345,7 @@ export default function Header({ onOpenAuth, currentUser: propUser }: HeaderProp
 
           {/* Mobile Main Website Icon Button */}
           <a
-            href="https://torbitrealty.com"
+            href="https://torbbitrealty.com"
             target="_blank"
             rel="noopener noreferrer"
             title="Main Website"
