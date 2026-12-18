@@ -16,6 +16,69 @@ const { cleanUrl } = require("../utils/sanitize");
 
 // One-time codes are stored by otpService (database, hashed; memory until the DB update is run).
 const otpService = require("../services/otpService");
+const limiter = require("../services/rateLimiter");
+const accountStatus = require("../services/accountStatus");
+
+const MIN = 60 * 1000;
+// Password guessing: failed attempts per account and per IP address.
+const LOGIN_FAILS_PER_ACCOUNT = 10;
+const LOGIN_FAILS_PER_IP = 30;
+const LOGIN_WINDOW = 15 * MIN;
+// Email codes: how many can be sent per address and per IP address in an hour.
+const CODES_PER_EMAIL = 5;
+const CODES_PER_IP = 15;
+const CODE_FAILS_PER_IP = 30;
+// How long after verifying the email code the sign-up form may still be submitted.
+const SIGNUP_VERIFIED_WINDOW = 60 * MIN;
+
+function accountKey(identifier) {
+  const raw = String(identifier || "").trim().toLowerCase();
+  if (raw.includes("@")) return raw;
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : raw;
+}
+
+/** Sends a 429 with a friendly message when a login-type limit is reached. Returns true if it did. */
+function loginLimited(req, res, identifier) {
+  const wait = Math.max(
+    limiter.retryAfter(`login-acct:${accountKey(identifier)}`, LOGIN_FAILS_PER_ACCOUNT, LOGIN_WINDOW),
+    limiter.retryAfter(`login-ip:${limiter.clientIp(req)}`, LOGIN_FAILS_PER_IP, LOGIN_WINDOW)
+  );
+  if (!wait) return false;
+  res.set("Retry-After", String(wait));
+  res.status(429).json({ error: `Too many unsuccessful sign-in attempts. Please wait ${limiter.minutesText(wait)} and try again, or reset your password.` });
+  return true;
+}
+
+function recordLoginFailure(req, identifier) {
+  limiter.hit(`login-acct:${accountKey(identifier)}`);
+  limiter.hit(`login-ip:${limiter.clientIp(req)}`);
+}
+
+/** Sends a 429 when too many email codes were requested. Records the request otherwise. */
+function codeSendLimited(req, res, email) {
+  const wait = Math.max(
+    limiter.retryAfter(`code-email:${email}`, CODES_PER_EMAIL, 60 * MIN),
+    limiter.retryAfter(`code-ip:${limiter.clientIp(req)}`, CODES_PER_IP, 60 * MIN)
+  );
+  if (wait) {
+    res.set("Retry-After", String(wait));
+    res.status(429).json({ error: `Too many verification codes requested. Please wait ${limiter.minutesText(wait)} and try again.` });
+    return true;
+  }
+  limiter.hit(`code-email:${email}`);
+  limiter.hit(`code-ip:${limiter.clientIp(req)}`);
+  return false;
+}
+
+/** Sends a 429 when this IP address has entered too many wrong codes recently. */
+function codeGuessLimited(req, res) {
+  const wait = limiter.retryAfter(`code-fail-ip:${limiter.clientIp(req)}`, CODE_FAILS_PER_IP, LOGIN_WINDOW);
+  if (!wait) return false;
+  res.set("Retry-After", String(wait));
+  res.status(429).json({ error: `Too many incorrect codes. Please wait ${limiter.minutesText(wait)} and try again.` });
+  return true;
+}
 
 // Google OAuth client ID (public, not a secret). Tokens issued for any other app are rejected.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "327724678292-srbf377no017sp55cfi7j22o92p782je.apps.googleusercontent.com";
@@ -74,6 +137,7 @@ router.post("/send-otp", async (req, res) => {
     if (existingOtp && Date.now() - existingOtp.createdAt < 15000) {
       return res.status(429).json({ error: "Please wait 15 seconds before requesting another code." });
     }
+    if (codeSendLimited(req, res, cleanEmail)) return;
 
     const otp = generateOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
@@ -103,6 +167,7 @@ router.post("/verify-otp", async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    if (codeGuessLimited(req, res)) return;
     const record = await otpService.get(cleanEmail);
 
     if (!record) {
@@ -121,6 +186,7 @@ router.post("/verify-otp", async (req, res) => {
 
     if (!otpService.matches(record, otp)) {
       await otpService.recordFailedAttempt(cleanEmail);
+      limiter.hit(`code-fail-ip:${limiter.clientIp(req)}`);
       return res.status(400).json({ error: "Invalid verification code. Please check your email." });
     }
 
@@ -164,6 +230,7 @@ router.post("/forgot-password-otp", async (req, res) => {
       const waitSeconds = Math.ceil((15000 - (Date.now() - existingOtp.createdAt)) / 1000);
       return res.status(429).json({ error: `Please wait ${waitSeconds} seconds before requesting another code.` });
     }
+    if (codeSendLimited(req, res, cleanEmail)) return;
 
     const otp = generateOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
@@ -208,6 +275,7 @@ router.post("/reset-password", async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    if (codeGuessLimited(req, res)) return;
     const record = await otpService.get(cleanEmail);
 
     if (!record) {
@@ -226,6 +294,7 @@ router.post("/reset-password", async (req, res) => {
 
     if (!otpService.matches(record, otp)) {
       await otpService.recordFailedAttempt(cleanEmail);
+      limiter.hit(`code-fail-ip:${limiter.clientIp(req)}`);
       return res.status(400).json({ error: "Invalid OTP code. Please check your email inbox and enter the 6-digit code." });
     }
 
@@ -387,6 +456,12 @@ router.post("/register-seeker", async (req, res) => {
       return res.status(400).json({ error: "Password must be at least 6 characters long." });
     }
 
+    // 0. The email must have been verified with the code sent to it (POST /verify-otp)
+    const verification = await otpService.get(cleanEmail);
+    if (!verification || !verification.verified || Date.now() - verification.createdAt > SIGNUP_VERIFIED_WINDOW) {
+      return res.status(400).json({ error: "Please verify your email address with the code we sent you before creating your account. If the code has expired, request a new one." });
+    }
+
     // 1. Check if email already exists
     const existingEmail = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existingEmail) {
@@ -431,6 +506,7 @@ router.post("/register-seeker", async (req, res) => {
     });
 
     void trackRegistration(user, req);
+    await otpService.remove(cleanEmail).catch(() => {});
 
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role, name: fullName }, JWT_SECRET, { expiresIn: "7d" });
 
@@ -600,11 +676,17 @@ router.post("/login", async (req, res) => {
     if (!identifier || !password) {
       return res.status(400).json({ error: "Please provide email/phone and password." });
     }
+    if (loginLimited(req, res, identifier)) return;
 
     const user = await findAccountByPassword(identifier, password);
     if (!user) {
+      recordLoginFailure(req, identifier);
       // One message for unknown account and wrong password, so accounts can't be discovered.
       return res.status(401).json({ error: "Invalid email/phone or password. Please check and try again." });
+    }
+    limiter.clear(`login-acct:${accountKey(identifier)}`);
+    if (accountStatus.isUserBlocked(user)) {
+      return res.status(403).json({ error: accountStatus.BLOCKED_MESSAGE, blocked: true });
     }
 
     let name = user.role === "JOB_SEEKER" ? user.seekerProfile?.fullName : user.companyProfile?.companyName;
@@ -682,6 +764,9 @@ router.post("/google", async (req, res) => {
     });
 
     if (user) {
+      if (accountStatus.isUserBlocked(user)) {
+        return res.status(403).json({ error: accountStatus.BLOCKED_MESSAGE, blocked: true });
+      }
       // Existing User Sign In
       // Respect existing user's profile settings (never overwrite removed/custom avatar or profile name with Google data)
       let name = user.role === "JOB_SEEKER" 
@@ -891,10 +976,16 @@ router.post("/set-new-password", async (req, res) => {
       return res.status(400).json({ error: "New Password must be at least 6 characters long." });
     }
 
+    if (loginLimited(req, res, identifier)) return;
+
     // Same account lookup as /login; the current (temporary) password must match.
     const user = await findAccountByPassword(identifier, temporaryPassword);
     if (!user) {
+      recordLoginFailure(req, identifier);
       return res.status(400).json({ error: "Invalid account or temporary password." });
+    }
+    if (accountStatus.isUserBlocked(user)) {
+      return res.status(403).json({ error: accountStatus.BLOCKED_MESSAGE, blocked: true });
     }
 
     const newHash = await bcrypt.hash(newPassword, 10);

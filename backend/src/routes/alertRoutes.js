@@ -39,6 +39,7 @@ async function findMatchingJobsForAlert(alert) {
 
   const whereClause = {
     status: "ACTIVE",
+    company: { status: { not: "BLOCKED" } },
     ...(orMatches.length > 0 ? { OR: orMatches } : {})
   };
 

@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("../config/jwt");
+const accountStatus = require("../services/accountStatus");
 
-function authenticateToken(req, res, next) {
+async function authenticateToken(req, res, next) {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1];
 
@@ -9,13 +10,20 @@ function authenticateToken(req, res, next) {
     return res.status(401).json({ error: "Access denied. Authentication token required." });
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, JWT_SECRET);
   } catch (err) {
     return res.status(403).json({ error: "Invalid or expired token." });
   }
+
+  // A blocked seeker or company loses access straight away, even with a login that is still valid.
+  if ((decoded.role === "JOB_SEEKER" || decoded.role === "RECRUITER") && await accountStatus.isBlocked(decoded.id)) {
+    return res.status(403).json({ error: accountStatus.BLOCKED_MESSAGE, blocked: true });
+  }
+
+  req.user = decoded;
+  next();
 }
 
 function requireRole(roles) {
