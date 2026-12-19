@@ -1,12 +1,12 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
-import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined';
-import KeyboardArrowUpOutlinedIcon from '@mui/icons-material/KeyboardArrowUpOutlined';
+import { LocationOnOutlined as LocationOnOutlinedIcon } from '@/common/icons/materialIcons';
+import { WorkOutlineOutlined as WorkOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { AccessTimeOutlined as AccessTimeOutlinedIcon } from '@/common/icons/materialIcons';
+import { ArrowForwardOutlined as ArrowForwardOutlinedIcon } from '@/common/icons/materialIcons';
+import { KeyboardArrowDownOutlined as KeyboardArrowDownOutlinedIcon } from '@/common/icons/materialIcons';
+import { KeyboardArrowUpOutlined as KeyboardArrowUpOutlinedIcon } from '@/common/icons/materialIcons';
 import { formatSalaryRange } from '@/lib/constants';
 
 interface Job {

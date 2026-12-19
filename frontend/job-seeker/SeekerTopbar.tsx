@@ -1,9 +1,9 @@
 'use client';
 import React from 'react';
 import Link from 'next/link';
-import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
-import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
-import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
+import { RefreshOutlined as RefreshOutlinedIcon } from '@/common/icons/materialIcons';
+import { AccountBalanceOutlined as AccountBalanceOutlinedIcon } from '@/common/icons/materialIcons';
+import { MenuOutlined as MenuOutlinedIcon } from '@/common/icons/materialIcons';
 
 interface SeekerTopbarProps {
   activeTab: string;

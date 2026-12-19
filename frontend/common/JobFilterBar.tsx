@@ -1,11 +1,11 @@
 'use client';
 import React from 'react';
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
-import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
-import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
+import { SearchOutlined as SearchOutlinedIcon } from '@/common/icons/materialIcons';
+import { LocationOnOutlined as LocationOnOutlinedIcon } from '@/common/icons/materialIcons';
+import { LayersOutlined as LayersOutlinedIcon } from '@/common/icons/materialIcons';
+import { WorkOutlineOutlined as WorkOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { HomeWorkOutlined as HomeWorkOutlinedIcon } from '@/common/icons/materialIcons';
+import { ArrowForwardOutlined as ArrowForwardOutlinedIcon } from '@/common/icons/materialIcons';
 import { DEPARTMENT_CATEGORIES } from '@/lib/constants';
 import CustomFilterSelect from './CustomFilterSelect';
 

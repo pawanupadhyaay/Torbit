@@ -2,17 +2,17 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined';
-import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
-import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
-import EngineeringOutlinedIcon from '@mui/icons-material/EngineeringOutlined';
-import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
-import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
-import LaptopMacOutlinedIcon from '@mui/icons-material/LaptopMacOutlined';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import BalanceOutlinedIcon from '@mui/icons-material/BalanceOutlined';
+import { ChevronLeftOutlined as ChevronLeftOutlinedIcon } from '@/common/icons/materialIcons';
+import { ChevronRightOutlined as ChevronRightOutlinedIcon } from '@/common/icons/materialIcons';
+import { ArrowForwardOutlined as ArrowForwardOutlinedIcon } from '@/common/icons/materialIcons';
+import { WorkOutlineOutlined as WorkOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { CampaignOutlined as CampaignOutlinedIcon } from '@/common/icons/materialIcons';
+import { EngineeringOutlined as EngineeringOutlinedIcon } from '@/common/icons/materialIcons';
+import { HomeWorkOutlined as HomeWorkOutlinedIcon } from '@/common/icons/materialIcons';
+import { CalculateOutlined as CalculateOutlinedIcon } from '@/common/icons/materialIcons';
+import { LaptopMacOutlined as LaptopMacOutlinedIcon } from '@/common/icons/materialIcons';
+import { GroupsOutlined as GroupsOutlinedIcon } from '@/common/icons/materialIcons';
+import { BalanceOutlined as BalanceOutlinedIcon } from '@/common/icons/materialIcons';
 
 interface PopularCategoriesProps {
   categories?: Array<{ id?: string; name: string; jobCount?: number; iconColor?: string }>;

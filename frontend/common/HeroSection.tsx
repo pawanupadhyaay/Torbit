@@ -2,17 +2,17 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
-import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
-import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import CorporateFareOutlinedIcon from '@mui/icons-material/CorporateFareOutlined';
-import NorthEastOutlinedIcon from '@mui/icons-material/NorthEastOutlined';
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import { AutoAwesomeOutlined as AutoAwesomeOutlinedIcon } from '@/common/icons/materialIcons';
+import { SearchOutlined as SearchOutlinedIcon } from '@/common/icons/materialIcons';
+import { LocationOnOutlined as LocationOnOutlinedIcon } from '@/common/icons/materialIcons';
+import { LayersOutlined as LayersOutlinedIcon } from '@/common/icons/materialIcons';
+import { WorkOutlineOutlined as WorkOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { HomeWorkOutlined as HomeWorkOutlinedIcon } from '@/common/icons/materialIcons';
+import { ArrowForwardOutlined as ArrowForwardOutlinedIcon } from '@/common/icons/materialIcons';
+import { PersonOutlineOutlined as PersonOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { CorporateFareOutlined as CorporateFareOutlinedIcon } from '@/common/icons/materialIcons';
+import { NorthEastOutlined as NorthEastOutlinedIcon } from '@/common/icons/materialIcons';
+import { CloseOutlined as CloseOutlinedIcon } from '@/common/icons/materialIcons';
 import { DEPARTMENT_CATEGORIES } from '@/lib/constants';
 import CustomFilterSelect from './CustomFilterSelect';
 
