@@ -1,5 +1,4 @@
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
+const { prisma } = require("./db"); // one shared database client
 const { sendNewJobAlertMatchEmail, sendJobAlertBroadcastEmail } = require("./emailService");
 const jobAlertSubscriberService = require("./jobAlertSubscriberService");
 

@@ -1,8 +1,8 @@
-// One shared Prisma client for the storage services (settings, subscribers, push devices, one-time codes).
+// One shared Prisma client for the whole backend (each client opens its own pool of database connections).
 const { PrismaClient } = require("@prisma/client");
 
 const prisma = global.__torbitPrisma || new PrismaClient();
-if (process.env.NODE_ENV !== "production") global.__torbitPrisma = prisma;
+global.__torbitPrisma = prisma;
 
 // "Table/column does not exist": the database update for these tables hasn't been run yet.
 const isMissingTable = (err) => !!err && (err.code === "P2021" || err.code === "P2022" || /does not exist/i.test(err.message || ""));

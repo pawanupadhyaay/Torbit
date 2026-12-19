@@ -230,12 +230,12 @@ export default function SeekerDashboardPage() {
       }
     } catch (e) {}
 
-    // Enterprise Smart Polling: 8s interval, only when tab is visible
+    // Background refresh every 30s while the tab is visible (it also refreshes when you return to the tab)
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         loadData(false);
       }
-    }, 8000);
+    }, 30000);
 
     // Instant smart sync on window focus/tab switch (throttled to at most once per 3 seconds)
     const handleVisibility = () => {

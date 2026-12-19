@@ -10,7 +10,6 @@ dotenv.config({ path: path.join(__dirname, "../.env") });
 
 const express = require("express");
 const cors = require("cors");
-const { PrismaClient } = require("@prisma/client");
 const upload = require("./middleware/uploadMiddleware");
 const { optionalAuth } = require("./middleware/authMiddleware");
 const settingsService = require("./services/settingsService");
@@ -25,7 +24,7 @@ const alertRoutes = require("./routes/alertRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const { corsOptions } = require("./config/cors");
 
-const prisma = new PrismaClient();
+const { prisma } = require("./services/db"); // one shared database client
 const app = express();
 const PORT = process.env.PORT || 5000;
 
