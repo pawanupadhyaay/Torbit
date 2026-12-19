@@ -17,6 +17,7 @@ const { cleanUrl } = require("../utils/sanitize");
 const otpService = require("../services/otpService");
 const limiter = require("../services/rateLimiter");
 const accountStatus = require("../services/accountStatus");
+const companyRename = require("../services/companyRenameService");
 
 const MIN = 60 * 1000;
 // Password guessing: failed attempts per account and per IP address.
@@ -1167,6 +1168,25 @@ const handleCompanyProfileUpdate = async (req, res) => {
       data.logoUrl = logoUrl && typeof logoUrl === 'string' ? (cleanUrl(logoUrl.trim()) || null) : null;
     }
 
+    // An approved company's new name waits for admin approval (P1-09); everything else saves now.
+    let pendingCompanyName = null;
+    const current = user.companyProfile;
+    if (req.user.role === "RECRUITER" && current && current.status === "APPROVED" && data.companyName !== undefined) {
+      if (!data.companyName) {
+        delete data.companyName; // never blank out the name
+      } else if (companyRename.sameName(data.companyName, current.companyName)) {
+        await companyRename.remove(current.id); // back to the approved name: drop any pending request
+      } else if (await companyRename.request(current, data.companyName, user.id)) {
+        pendingCompanyName = data.companyName;
+        delete data.companyName;
+        pushNotificationService.sendToAdmins({
+          title: "Company name change to review",
+          body: `${current.companyName} wants to be renamed to "${pendingCompanyName}".`,
+          url: "/admin/dashboard?tab=APPROVALS"
+        }).catch(() => {});
+      }
+    }
+
     const updated = await prisma.companyProfile.upsert({
       where: { userId: user.id },
       update: data,
@@ -1183,7 +1203,16 @@ const handleCompanyProfileUpdate = async (req, res) => {
       }
     });
 
-    res.json({ success: true, company: updated });
+    if (!pendingCompanyName && updated?.id) {
+      const pending = await companyRename.get(updated.id);
+      if (pending) pendingCompanyName = pending.to;
+    }
+    res.json({
+      success: true,
+      company: updated,
+      pendingCompanyName,
+      ...(pendingCompanyName ? { notice: `Your other changes are saved. The new company name "${pendingCompanyName}" will appear once the Torbit team approves it.` } : {})
+    });
   } catch (err) {
     console.error("Company profile update error:", err);
     res.status(500).json({ error: err.message || "Failed to update company profile" });

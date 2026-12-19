@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import { SITE_URL, SITE_NAME, jsonLd } from '@/lib/seo';
+import { Suspense } from 'react';
+import RouteAnalytics from '@/common/RouteAnalytics';
 
 // Brand and site-search data for search engines (schema.org Organization + WebSite).
 const siteSchema = [
@@ -121,8 +123,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
+              // Tag Manager's start event: fires the "All Pages" / Page View trigger
+              window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
               function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
             `,
           }}
         />
@@ -191,6 +194,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col antialiased">
+        <Suspense fallback={null}>
+          <RouteAnalytics />
+        </Suspense>
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteSchema) }} />
       </body>

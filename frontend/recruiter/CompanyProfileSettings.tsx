@@ -28,6 +28,8 @@ export default function CompanyProfileSettings({ company, onProfileUpdated }: Co
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when a new company name is waiting for admin approval
+  const [renameNotice, setRenameNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isDirtyRef = useRef(false);
@@ -227,6 +229,7 @@ export default function CompanyProfileSettings({ company, onProfileUpdated }: Co
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || 'Failed to update company profile');
 
+      setRenameNotice(data?.pendingCompanyName ? (data.notice || `The new company name "${data.pendingCompanyName}" is waiting for approval.`) : null);
       setSaved(true);
       isDirtyRef.current = false;
       if (data?.company) {
@@ -277,6 +280,13 @@ export default function CompanyProfileSettings({ company, onProfileUpdated }: Co
         <div className="bg-red-50 text-red-700 p-3 rounded-xl flex items-center gap-2 border border-red-200 text-xs">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {renameNotice && (
+        <div className="bg-blue-50 text-blue-800 p-3 rounded-xl flex items-center gap-2 border border-blue-200 text-xs">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{renameNotice}</span>
         </div>
       )}
 
