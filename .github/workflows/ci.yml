@@ -1,0 +1,77 @@
+# Automatic checks on every pull request and every push to main (audit P3-06).
+# Nothing here deploys anything or uses real secrets: the backend tests run the server
+# against an in-memory stand-in database with a fake email sender.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Placeholders so Prisma can generate its client; no database is contacted.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Check the database schema
+        run: npx prisma validate
+      - name: Check every file parses
+        run: for f in $(find src tests -name '*.js'); do node --check "$f"; done
+      - name: Run the test suites
+        run: npm test
+
+  frontend-checks:
+    name: Main site type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit -p tsconfig.json
+
+  admin-redirect-checks:
+    name: Admin redirect app type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/admin/package-lock.json
+      # Its lock file is out of step with package.json, so install the way Vercel does
+      - run: npm install --no-audit --no-fund
+      - name: Type-check
+        run: npx tsc --noEmit -p tsconfig.json
