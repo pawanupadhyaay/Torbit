@@ -38,7 +38,7 @@ function canPerform(role, method, path) {
   const write = (re, methods) => methods.includes(m) && re.test(p);
   switch (role) {
     case "APPROVALS":
-      return write(/^\/companies\/[^/]+\/(approve|reject|request-info)$/, ["POST", "PUT"]);
+      return write(/^\/companies\/[^/]+\/(approve|reject|request-info|rename\/(approve|reject))$/, ["POST", "PUT"]);
     case "JOBS":
       return write(/^\/jobs(\/[^/]+)?$/, ["POST", "PATCH", "PUT", "DELETE"]) ||
         write(/^\/applications\/[^/]+$/, ["PATCH"]);

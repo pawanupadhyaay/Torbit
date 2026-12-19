@@ -573,6 +573,38 @@ export default function AdminDashboardPage() {
 
   useEffect(() => { loadAdmins(); }, [loadAdmins]);
 
+  // Company name changes waiting for approval (approved companies can't rename themselves directly)
+  const [renameRequests, setRenameRequests] = useState<Array<{ companyId: string; from: string; to: string; requestedAt: string }>>([]);
+  const [renameBusyId, setRenameBusyId] = useState<string | null>(null);
+  const loadRenameRequests = React.useCallback(async () => {
+    try {
+      const res = await fetch(`${adminApiBase}/admin/rename-requests`, { headers: adminAuthHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      setRenameRequests(Array.isArray(data?.requests) ? data.requests : []);
+    } catch (e) {}
+  }, [adminApiBase]);
+  useEffect(() => { loadRenameRequests(); }, [loadRenameRequests, activeTab]);
+  const decideRename = async (companyId: string, approve: boolean) => {
+    setRenameBusyId(companyId);
+    try {
+      const res = await fetch(`${adminApiBase}/admin/companies/${companyId}/rename/${approve ? 'approve' : 'reject'}`, { method: 'POST', headers: adminAuthHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data?.error || 'Could not update the name change request.');
+      } else {
+        showToast(approve ? 'New company name approved and live.' : 'Name change rejected; the approved name stays.');
+        fetchAdminData(false);
+      }
+    } catch (e) {
+      showToast('Could not update the name change request.');
+    } finally {
+      setRenameBusyId(null);
+      loadRenameRequests();
+    }
+  };
+  const canDecideRenames = !myAdmin || myAdmin.role === 'SUPER' || myAdmin.role === 'APPROVALS';
+
   // Category in-app modal
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -3560,6 +3592,51 @@ export default function AdminDashboardPage() {
                   The core moderation queue — every new company account lands here before it can post jobs.
                 </p>
               </div>
+
+              {renameRequests.length > 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                  <div>
+                    <h2 className="text-sm font-black text-slate-900">Company name changes ({renameRequests.length})</h2>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Approved companies asked to change their name. The current name stays live until you approve.
+                    </p>
+                  </div>
+                  {renameRequests.map((r) => (
+                    <div key={r.companyId} className="bg-white border border-amber-100 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="text-xs text-slate-700 min-w-0">
+                        <span className="font-bold text-slate-900 break-words">{r.from}</span>
+                        <span className="mx-1.5 text-slate-400">→</span>
+                        <span className="font-bold text-slate-900 break-words">{r.to}</span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">
+                          Requested {r.requestedAt ? new Date(r.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}
+                        </span>
+                      </div>
+                      {canDecideRenames ? (
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={renameBusyId === r.companyId}
+                            onClick={() => decideRename(r.companyId, true)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                          >
+                            Approve name
+                          </button>
+                          <button
+                            type="button"
+                            disabled={renameBusyId === r.companyId}
+                            onClick={() => decideRename(r.companyId, false)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-500 shrink-0">Only Super or Approvals admins can decide</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">

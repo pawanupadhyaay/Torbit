@@ -11,6 +11,7 @@ const { logAdminAction } = require("../services/auditLog");
 const { ROLES, effectiveRole, adminAccess } = require("../services/adminAccess");
 const crypto = require("crypto");
 const accountStatus = require("../services/accountStatus");
+const companyRename = require("../services/companyRenameService");
 
 // A hard-to-guess temporary password, e.g. "Torbit-k7Rm2qXw9P" (no easily confused characters).
 function generateTempPassword() {
@@ -477,6 +478,41 @@ const handleBlockCompany = async (req, res) => {
     res.status(500).json({ error: "Failed to block company" });
   }
 };
+// Company name changes waiting for approval (P1-09)
+router.get("/rename-requests", async (req, res) => {
+  try {
+    const requests = await companyRename.list();
+    res.json({ requests });
+  } catch (err) {
+    console.error("Rename requests error:", err);
+    res.status(500).json({ error: "Failed to load name change requests" });
+  }
+});
+
+const handleRenameDecision = (approve) => async (req, res) => {
+  try {
+    const pending = await companyRename.get(req.params.id);
+    if (!pending) return res.status(404).json({ error: "No pending name change for this company." });
+    let company = null;
+    if (approve) {
+      company = await prisma.companyProfile.update({ where: { id: req.params.id }, data: { companyName: pending.to } });
+    }
+    await companyRename.remove(req.params.id);
+    await logAdminAction(prisma, req, {
+      targetType: "COMPANY",
+      targetId: req.params.id,
+      action: approve ? "COMPANY_RENAME_APPROVED" : "COMPANY_RENAME_REJECTED",
+      reason: `"${pending.from}" -> "${pending.to}"`
+    });
+    res.json({ success: true, approved: approve, company });
+  } catch (err) {
+    console.error("Rename decision error:", err);
+    res.status(500).json({ error: "Failed to update the name change request" });
+  }
+};
+router.post("/companies/:id/rename/approve", handleRenameDecision(true));
+router.post("/companies/:id/rename/reject", handleRenameDecision(false));
+
 router.post("/companies/:id/block", handleBlockCompany);
 router.put("/companies/:id/block", handleBlockCompany);
 
