@@ -69,6 +69,8 @@ model CompanyProfile {
   updatedAt       DateTime  @updatedAt
 
   jobs Job[]
+
+  @@index([status]) // admin approval queues and public filters
 }
 
 model Job {
@@ -100,6 +102,10 @@ model Job {
   updatedAt        DateTime       @updatedAt
 
   applications Application[]
+
+  @@index([status, createdAt]) // public job list: active jobs, newest first
+  @@index([companyId]) // a company's own job list
+  @@index([department]) // category pages and counts
 }
 
 model Application {
@@ -121,6 +127,8 @@ model Application {
   updatedAt          DateTime      @updatedAt
 
   @@unique([jobId, seekerId]) // one application per candidate per job
+  @@index([seekerId]) // a candidate's own applications
+  @@index([status]) // status filters
 }
 
 model Category {
@@ -142,6 +150,8 @@ model AdminAuditLog {
   action     String
   reason     String?
   createdAt  DateTime @default(now())
+
+  @@index([createdAt]) // activity log, newest first
 }
 
 model JobAlert {
@@ -156,6 +166,8 @@ model JobAlert {
   emailActive Boolean       @default(true)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  @@index([seekerId])
 }
 
 // ---- Durable storage (Round 2): replaces files on the server disk and in-memory maps ----

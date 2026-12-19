@@ -12,6 +12,7 @@ const { ROLES, effectiveRole, adminAccess } = require("../services/adminAccess")
 const crypto = require("crypto");
 const accountStatus = require("../services/accountStatus");
 const companyRename = require("../services/companyRenameService");
+const { readPaging, pageInfo } = require("../utils/pagination");
 
 // A hard-to-guess temporary password, e.g. "Torbit-k7Rm2qXw9P" (no easily confused characters).
 function generateTempPassword() {
@@ -676,7 +677,9 @@ router.put("/seekers/:id/unblock", handleUnblockSeeker);
 // 5. GET All Jobs
 router.get("/jobs", async (req, res) => {
   try {
-    const jobs = await prisma.job.findMany({
+    const paging = readPaging(req.query); // optional ?limit=&page=
+    const [jobs, totalJobs] = await Promise.all([prisma.job.findMany({
+      ...(paging ? { skip: paging.skip, take: paging.take } : {}),
       include: {
         company: {
           select: {
@@ -692,7 +695,7 @@ router.get("/jobs", async (req, res) => {
         _count: { select: { applications: true } }
       },
       orderBy: { createdAt: "desc" }
-    });
+    }), paging ? prisma.job.count() : Promise.resolve(null)]);
 
     const formatted = jobs.map((j) => {
       let displayStatus = "Active";
@@ -740,7 +743,7 @@ router.get("/jobs", async (req, res) => {
       };
     });
 
-    res.json({ jobs: formatted });
+    res.json({ jobs: formatted, ...(paging ? { pagination: pageInfo(paging, totalJobs) } : {}) });
   } catch (err) {
     console.error("Error fetching jobs:", err);
     res.status(500).json({ error: "Failed to fetch jobs" });
@@ -820,8 +823,10 @@ router.get("/applications", async (req, res) => {
       ];
     }
 
-    const applications = await prisma.application.findMany({
+    const paging = readPaging(req.query); // optional ?limit=&page=
+    const [applications, totalApplications] = await Promise.all([prisma.application.findMany({
       where,
+      ...(paging ? { skip: paging.skip, take: paging.take } : {}),
       include: {
         seeker: {
           include: {
@@ -841,7 +846,7 @@ router.get("/applications", async (req, res) => {
         }
       },
       orderBy: { createdAt: "desc" }
-    });
+    }), paging ? prisma.application.count({ where }) : Promise.resolve(null)]);
 
     const enrichedApplications = applications.map((a) => {
       const isSpecial = isSpecialJobListing(a.job);
@@ -855,7 +860,7 @@ router.get("/applications", async (req, res) => {
       };
     });
 
-    res.json({ success: true, applications: enrichedApplications });
+    res.json({ success: true, applications: enrichedApplications, ...(paging ? { pagination: pageInfo(paging, totalApplications) } : {}) });
   } catch (err) {
     console.error("Error fetching all applications for admin:", err);
     res.status(500).json({ error: "Failed to fetch applications" });

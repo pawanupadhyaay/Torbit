@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { prisma } = require("../services/db"); // one shared database client
 const { authenticateToken, optionalAuth } = require("../middleware/authMiddleware");
+const { readPaging, pageInfo } = require("../utils/pagination");
 const settingsService = require("../services/settingsService");
 const { dispatchJobAlertNotifications } = require("../services/jobAlertDispatcher");
 const jobAlertSubscriberService = require("../services/jobAlertSubscriberService");
@@ -89,14 +90,21 @@ router.get("/", async (req, res) => {
       where.AND.push({ company: { companyName: { contains: company.trim(), mode: "insensitive" } } });
     }
 
-    const rawJobs = await prisma.job.findMany({
-      where,
-      include: {
-        company: { select: { id: true, companyName: true, industry: true, logoUrl: true, hqLocation: true, status: true } },
-        _count: { select: { applications: true } }
-      },
-      orderBy: { createdAt: "desc" }
-    });
+    // Optional paging (?limit=&page=). Without it, every job is returned as before.
+    const paging = readPaging(req.query);
+    const pageInDb = paging && !showClosed; // with closed jobs shown, the order is rebuilt below, so page afterwards
+    const [rawJobs, totalInDb] = await Promise.all([
+      prisma.job.findMany({
+        where,
+        include: {
+          company: { select: { id: true, companyName: true, industry: true, logoUrl: true, hqLocation: true, status: true } },
+          _count: { select: { applications: true } }
+        },
+        orderBy: { createdAt: "desc" },
+        ...(pageInDb ? { skip: paging.skip, take: paging.take } : {})
+      }),
+      pageInDb ? prisma.job.count({ where }) : Promise.resolve(null)
+    ]);
 
     // If closed jobs are shown, guarantee that ALL ACTIVE jobs appear first and ALL CLOSED jobs appear at the very bottom
     let jobs = rawJobs;
@@ -137,7 +145,14 @@ router.get("/", async (req, res) => {
     const storedCategories = await prisma.category.findMany({ orderBy: { name: "asc" } });
     const categories = (await withLiveJobCounts(prisma, storedCategories)).sort(byJobCountDesc);
 
-    res.json({ jobs, categories, showClosedJobsOnPortal: showClosed });
+    let pagination;
+    if (paging) {
+      const total = pageInDb ? totalInDb : jobs.length;
+      if (!pageInDb) jobs = jobs.slice(paging.skip, paging.skip + paging.take);
+      pagination = pageInfo(paging, total);
+    }
+
+    res.json({ jobs, categories, showClosedJobsOnPortal: showClosed, ...(pagination ? { pagination } : {}) });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch jobs" });
   }
