@@ -1,12 +1,12 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
-import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
-import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
+import { AccountBalanceOutlined as AccountBalanceOutlinedIcon } from '@/common/icons/materialIcons';
+import { VisibilityOutlined as VisibilityOutlinedIcon } from '@/common/icons/materialIcons';
+import { VisibilityOffOutlined as VisibilityOffOutlinedIcon } from '@/common/icons/materialIcons';
+import { ErrorOutlineOutlined as ErrorOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { CheckCircleOutlineOutlined as CheckCircleOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { LockResetOutlined as LockResetOutlinedIcon } from '@/common/icons/materialIcons';
 import Header from '@/common/Header';
 import Footer from '@/common/Footer';
 import GoogleAuthButton from '@/common/GoogleAuthButton';

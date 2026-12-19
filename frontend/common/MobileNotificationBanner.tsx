@@ -1,11 +1,11 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { isPushNotificationSupported, getPushSubscriptionState, subscribeToPushNotifications, sendTestAdminPush } from '@/lib/pushNotifications';
-import SmartphoneOutlinedIcon from '@mui/icons-material/SmartphoneOutlined';
-import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
+import { SmartphoneOutlined as SmartphoneOutlinedIcon } from '@/common/icons/materialIcons';
+import { NotificationsActiveOutlined as NotificationsActiveOutlinedIcon } from '@/common/icons/materialIcons';
+import { CheckCircleOutlined as CheckCircleOutlinedIcon } from '@/common/icons/materialIcons';
+import { CloseOutlined as CloseOutlinedIcon } from '@/common/icons/materialIcons';
+import { NotificationsOutlined as NotificationsOutlinedIcon } from '@/common/icons/materialIcons';
 
 export default function MobileNotificationBanner() {
   const [supported, setSupported] = useState<boolean>(true);

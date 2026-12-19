@@ -2,11 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
-import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
-import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import { HomeOutlined as HomeOutlinedIcon } from '@/common/icons/materialIcons';
+import { SearchOutlined as SearchOutlinedIcon } from '@/common/icons/materialIcons';
+import { GridViewOutlined as GridViewOutlinedIcon } from '@/common/icons/materialIcons';
+import { AddCircleOutlineOutlined as AddCircleOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { PersonOutlineOutlined as PersonOutlineOutlinedIcon } from '@/common/icons/materialIcons';
 
 interface MobileBottomBarProps {
   onOpenAuth?: (role?: 'JOB_SEEKER' | 'RECRUITER' | null, tab?: 'LOGIN' | 'REGISTER') => void;

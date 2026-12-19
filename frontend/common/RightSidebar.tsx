@@ -1,9 +1,9 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
+import { MailOutlineOutlined as MailOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { CheckCircleOutlineOutlined as CheckCircleOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { ArrowForwardOutlined as ArrowForwardOutlinedIcon } from '@/common/icons/materialIcons';
 
 export interface CompanyBrandItem {
   name: string;

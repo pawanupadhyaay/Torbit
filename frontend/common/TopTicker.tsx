@@ -1,11 +1,11 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import FacebookIcon from '@mui/icons-material/Facebook';
-import LinkedInIcon from '@mui/icons-material/LinkedIn';
-import TwitterIcon from '@mui/icons-material/Twitter';
-import InstagramIcon from '@mui/icons-material/Instagram';
-import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined';
+import { Facebook as FacebookIcon } from '@/common/icons/materialIcons';
+import { LinkedIn as LinkedInIcon } from '@/common/icons/materialIcons';
+import { Twitter as TwitterIcon } from '@/common/icons/materialIcons';
+import { Instagram as InstagramIcon } from '@/common/icons/materialIcons';
+import { KeyboardArrowDownOutlined as KeyboardArrowDownOutlinedIcon } from '@/common/icons/materialIcons';
 
 export default function TopTicker() {
   const [forumCount] = useState(3256);

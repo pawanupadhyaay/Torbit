@@ -1,9 +1,9 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined';
-import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import { KeyboardArrowDownOutlined as KeyboardArrowDownOutlinedIcon } from '@/common/icons/materialIcons';
+import { MenuOutlined as MenuOutlinedIcon } from '@/common/icons/materialIcons';
+import { CloseOutlined as CloseOutlinedIcon } from '@/common/icons/materialIcons';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);

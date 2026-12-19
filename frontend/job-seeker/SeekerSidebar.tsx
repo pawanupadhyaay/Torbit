@@ -1,12 +1,12 @@
 'use client';
 import React from 'react';
 import Link from 'next/link';
-import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
-import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
+import { DashboardOutlined as DashboardOutlinedIcon } from '@/common/icons/materialIcons';
+import { PersonOutlineOutlined as PersonOutlineOutlinedIcon } from '@/common/icons/materialIcons';
+import { SearchOutlined as SearchOutlinedIcon } from '@/common/icons/materialIcons';
+import { AssignmentTurnedInOutlined as AssignmentTurnedInOutlinedIcon } from '@/common/icons/materialIcons';
+import { NotificationsNoneOutlined as NotificationsNoneOutlinedIcon } from '@/common/icons/materialIcons';
+import { LogoutOutlined as LogoutOutlinedIcon } from '@/common/icons/materialIcons';
 
 interface SeekerSidebarProps {
   activeTab: string;
