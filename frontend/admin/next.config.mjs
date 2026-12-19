@@ -1,5 +1,15 @@
 /** @type {import('next').NextConfig} */
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || (process.env.NODE_ENV === 'production' ? 'https://torbit-job-kdpdj.ondigitalocean.app' : 'http://127.0.0.1:5000');
+
+// Production builds of the admin app always use the DigitalOcean backend, whatever the
+// hosting project's environment settings say (the backend choice is parked; see audit P1-14).
+// To move the admin app to another backend later, change ADMIN_BACKEND here.
+const ADMIN_BACKEND = 'https://torbit-job-kdpdj.ondigitalocean.app';
+if (process.env.NODE_ENV === 'production') {
+  process.env.NEXT_PUBLIC_BACKEND_URL = ADMIN_BACKEND;
+  process.env.NEXT_PUBLIC_API_URL = `${ADMIN_BACKEND}/api`;
+}
+
+const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000';
 
 const nextConfig = {
   typescript: {
