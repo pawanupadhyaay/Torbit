@@ -1129,12 +1129,12 @@ export default function AdminDashboardPage() {
     // Immediate initial fetch
     fetchAdminData();
 
-    // Enterprise Smart Polling: 25s interval, only when browser tab is actively visible
+    // Background refresh every 60s while the tab is visible (it also refreshes when you return to the tab)
     const syncInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         fetchAdminData(false);
       }
-    }, 25000);
+    }, 60000);
 
     // Instant smart sync on window focus/tab switch (throttled to at most once per 10 seconds)
     const handleVisibilityChange = () => {

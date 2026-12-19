@@ -1,8 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
+const { prisma } = require("../services/db"); // one shared database client
 const { authenticateToken, requireRole } = require("../middleware/authMiddleware");
 const { sendCompanyApprovalEmail, sendCompanyRejectionEmail, sendNewJobAlertMatchEmail, sendApplicantStatusUpdateEmail, sendCompanyInfoRequestEmail, sendAdminInviteEmail } = require("../services/emailService");
 const settingsService = require("../services/settingsService");

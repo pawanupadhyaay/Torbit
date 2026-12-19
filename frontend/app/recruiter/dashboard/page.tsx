@@ -205,12 +205,12 @@ export default function RecruiterDashboardPage() {
 
     loadData();
 
-    // Enterprise Smart Polling: 8s interval, only when tab is active
+    // Background refresh every 30s while the tab is visible (it also refreshes when you return to the tab)
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         loadData(false);
       }
-    }, 8000);
+    }, 30000);
 
     const handleVisibility = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
